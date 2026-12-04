@@ -72,7 +72,8 @@ for (const f of built) hash.update(await readFile(f));
 for (const page of cfg.html ?? []) hash.update(await readFile(`${root}/${basename(page)}`));
 const tag = `${version}-${hash.copy().digest("hex").slice(0, 8)}`;
 const rel = f => f.slice(root.length + 1);
-const versioned = [...built.map(rel), "manifest.webmanifest"];
+const hasManifest = existsSync("src/manifest.webmanifest");
+const versioned = [...built.map(rel), ...(hasManifest ? ["manifest.webmanifest"] : [])];
 
 // Every reference to a built file in the HTML gets ?v=<tag>, so no cache serves an old build.
 for (const page of cfg.html ?? []) {
@@ -91,12 +92,13 @@ if (existsSync(swTemplate)) {
     const statics = fullStack
         ? (await list(`${root}/icons`)).map(rel)
         : (await list(root)).map(rel).filter(f => !f.startsWith("assets/") && !(cfg.html ?? []).map(p => basename(p)).includes(f) && f !== "manifest.webmanifest");
-    const precache = [
+    // A Set: Cache.addAll() rejects the whole install when one URL appears twice.
+    const precache = [...new Set([
         base,
         ...(fullStack ? (cfg.pages ?? []) : (cfg.html ?? []).map(p => basename(p)).filter(p => p !== "index.html").map(p => base + p)),
         ...versioned.filter(f => f !== "assets/version.json").map(f => `${base}${f}?v=${tag}`),
         ...statics.filter(f => !skip.has(f) && !f.endsWith(".map")).map(f => base + f)
-    ];
+    ])];
     let sw = await readFile(swTemplate, "utf8");
     if (existsSync("src/sw.extra.js")) sw += "\n" + await readFile("src/sw.extra.js", "utf8");
     hash.update(sw);
@@ -104,7 +106,8 @@ if (existsSync(swTemplate)) {
         .replace("__CACHE__", `p${project.id}-${hash.digest("hex").slice(0, 8)}`)
         .replace("__PREFIX__", `p${project.id}-`)
         .replace("__ASSETS__", JSON.stringify(precache))
-        .replace("__OFFLINE__", JSON.stringify(cfg.offline ?? base));
+        .replace("__OFFLINE__", JSON.stringify(cfg.offline ?? base))
+        .replace("__BYPASS__", JSON.stringify(cfg.swBypass ?? ["/api/"]));
     await writeFile(`${root}/sw.js`, sw);
 }
 

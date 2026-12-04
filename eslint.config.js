@@ -18,6 +18,6 @@ export default [
     },
     {
         files: ["src/js/foundation/sw.js", "src/sw.extra.js"],
-        languageOptions: { globals: { ...globals.serviceworker, __ASSETS__: "readonly", __OFFLINE__: "readonly" } }
+        languageOptions: { globals: { ...globals.serviceworker, __ASSETS__: "readonly", __OFFLINE__: "readonly", __BYPASS__: "readonly" } }
     }
 ];
