@@ -11,7 +11,7 @@ docker build --target prod -t joudcraft . && docker run --rm -p 3000:3000 joudcr
 
 ## الاختبارات
 ```bash
-docker compose run --rm app npx vitest run
+docker compose run --rm app-002 npx vitest run
 ```
 (يحتاج مجلد `tests` داخل الصورة، فأعد البناء بعد تعديل الاختبارات.)
 
@@ -27,7 +27,7 @@ docker compose run --rm app npx vitest run
 ## التثبيت والعمل دون إنترنت
 Service Worker يعمل في نسخة الإنتاج فقط:
 ```bash
-docker compose --profile prod up --build prod    # http://localhost:8080
+docker compose --profile prod up --build prod-002    # http://localhost:8080
 ```
 التثبيت على هاتف يتطلب استضافة بـ HTTPS (عنوان الشبكة المحلية بـ HTTP لا يكفي).
 

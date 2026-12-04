@@ -1,5 +1,5 @@
 services:
-  app:
+  app-002:
     build:
       context: .
       target: dev
@@ -11,8 +11,8 @@ services:
       - ./public:/app/public
       - ./vite.config.ts:/app/vite.config.ts
 
-  # Production build with offline support: docker compose --profile prod up --build prod
-  prod:
+  # Production build with offline support: docker compose --profile prod up --build prod-002
+  prod-002:
     profiles: [prod]
     build:
       context: .

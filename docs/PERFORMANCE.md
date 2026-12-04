@@ -10,7 +10,7 @@
 قيم fps والزمن هنا لا تمثل جهازاً حقيقياً. المفيد منها أن استدعاءات الرسم تتبع عدد الـ Chunks والأنواع لا عدد القطع.
 
 ## قياس على أجهزتك (لم يُملأ بعد)
-1. `npm run perf:worlds` (أو `docker compose run --rm -v ./perf-worlds:/app/perf-worlds app node scripts/make-worlds.mjs` بعد إعادة البناء).
+1. `npm run perf:worlds` (أو `docker compose run --rm -v ./perf-worlds:/app/perf-worlds app-002 node scripts/make-worlds.mjs` بعد إعادة البناء).
 2. استورد الملفات من مجلد `perf-worlds`، وفعّل "إظهار الأداء" من الإعدادات.
 
 | الجهاز | 5k | 20k | 60k |

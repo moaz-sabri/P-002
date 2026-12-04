@@ -4,8 +4,8 @@
 61 اختبار وحدات + متصفح محاكٍ (هاتف وكمبيوتر): البناء، اللمس، الحفظ بعد إعادة التحميل، التصدير والاستيراد ورفض التالف، العمل دون إنترنت، شروط التثبيت، رفع الصور.
 
 ## قائمة يدوية
-التشغيل: `docker compose up --build -V` ثم http://localhost:3000 (ومن الهاتف `http://<IP>:3000`).
-للإنتاج والعمل دون إنترنت: `docker compose --profile prod up --build prod` ثم http://localhost:8080
+التشغيل: `docker compose up --build -V` (app-002) ثم http://localhost:3000 (ومن الهاتف `http://<IP>:3000`).
+للإنتاج والعمل دون إنترنت: `docker compose --profile prod up --build prod-002` ثم http://localhost:8080
 
 اكتب بجانب كل بند ✅ أو ❌ مع ملاحظة.
 
