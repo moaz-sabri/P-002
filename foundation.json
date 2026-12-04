@@ -1,0 +1,28 @@
+{
+  "standard": "2.0.0",
+  "id": "002",
+  "name": "joudcraft",
+  "title": "JoudCraft",
+  "type": "frontend",
+  "languages": [
+    "ar",
+    "en"
+  ],
+  "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "build": {
+    "root": "dist",
+    "js": {
+      "src/js/main.js": "app.js"
+    },
+    "css": {
+      "src/sass/app.scss": "app.css"
+    },
+    "rtl": false,
+    "html": [
+      "src/index.html"
+    ]
+  },
+  "gitignore": [
+    "tests/fixtures/perf-worlds/"
+  ]
+}

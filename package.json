@@ -1,29 +1,31 @@
 {
-  "name": "joudcraft",
+  "name": "p-002-joudcraft",
   "version": "1.5.0",
   "private": true,
   "type": "module",
+  "description": "JoudCraft",
+  "license": "MIT",
   "engines": {
-    "node": ">=24"
+    "node": ">=22"
   },
   "scripts": {
-    "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
-    "start": "node server/index.js",
-    "test": "vitest run",
+    "dev": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "eslint src tests scripts && node --test \"tests/**/*.test.mjs\"",
+    "lint": "eslint src tests scripts",
+    "check": "node scripts/check.mjs",
     "perf:worlds": "node scripts/make-worlds.mjs"
   },
   "dependencies": {
-    "express": "^5.3.0",
     "idb": "^8.0.4",
     "three": "^0.187.0"
   },
   "devDependencies": {
-    "@types/three": "^0.187.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^9.17.0",
     "fake-indexeddb": "^6.2.8",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "globals": "^15.14.0",
+    "rtlcss": "^4.3.0",
+    "sass": "^1.83.0"
   }
 }

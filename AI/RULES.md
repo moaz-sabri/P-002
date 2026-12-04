@@ -1,31 +1,43 @@
-# قواعد العمل على JoudCraft / P-002 (لأدوات الذكاء الاصطناعي والمطوّرين)
+<!-- Managed by Foundation (kit/common/AI/RULES.md) — identical in every project. Change it in Foundation only. -->
+# RULES — قواعد العمل (Foundation Standard v2)
 
-هذه القواعد تعكس ما هو **مُطبَّق فعليًا** في الكود، وتوثّق الانحرافات المتعمّدة عن قالب
-Foundation العام (المكتوب أصلًا لمشاريع PHP). التزم بها بدل إعادة اختراع نمط جديد أو فرض بنية PHP
-لا تناسب محرك لعبة TypeScript عميل-فقط.
+المرجع الكامل: `MVP-Development-Foundation/STANDARD.md`. هذا الملف هو الخلاصة الملزمة.
 
-1. **لا تُنشئ `app/Controllers`, `app/Services`, `app/Repositories`, `database/migrations`,
-   composer.json** — هذا المشروع ليس PHP ولا يملك خادم بيانات. البنية الفعلية (`src/<domain>`)
-   هي التطبيق الصحيح لمبدأ فصل الطبقات هنا (راجع PROJECT.md).
-2. **`world`, `physics`, `building` لا تعتمد على Three.js أو DOM** — حافظ على هذا الفصل عند أي
-   إضافة، لأنه ما يسمح باختبارها بمعزل عبر vitest بدون متصفح حقيقي.
-3. **TypeScript صارم (`strict`)** — لا `any` بدون سبب موثّق، ولا تعطيل لقواعد `tsconfig.json`.
-4. **صيغة ملف العالم والتخزين لهما `FORMAT_VERSION`** (`src/storage/format.ts`) — أي تغيير في
-   شكل البيانات المحفوظة يتطلب رفع الرقم وإضافة مسار ترقية، ولا يُغيَّر معرّف قطعة موجود أبدًا.
-5. **كل قطعة جديدة** تُعرَّف بسطر في `src/blocks/registry.ts`؛ خامة جديدة ترسم في
-   `src/render/textures.ts` واسمها يُضاف في `src/ui/i18n.ts` (كلا اللغتين ar/en معًا دائمًا).
-6. **الاختبار المعتمد**: `npm test` (vitest) للمنطق المستقل + قائمة `docs/TESTING.md` اليدوية
-   (23 بندًا) قبل أي إصدار. لا تُعلن "جاهزًا" بدون تشغيل الاثنين.
-7. **Docker**: الخدمات تتبع معيار Foundation `{service}-{project_id}` — `app-002` (dev),
-   `prod-002` (profile `prod`، إنتاج محلي). أي خدمة جديدة تُضاف بنفس النمط (`{service}-002`).
-8. **خادم الإنتاج (`server/index.js`) يبقى بسيطًا عمدًا** — ملف ثابت-تقديم فقط، لا منطق أعمال،
-   لا قاعدة بيانات. رؤوس الأمان الأساسية (`X-Content-Type-Options`, `X-Frame-Options`,
-   `Referrer-Policy`) مُفعَّلة. **لم تُضَف Content-Security-Policy عمدًا** — التطبيق يستخدم
-   WebGL/Workers/blob URLs (Three.js، الـ Service Worker)، وأي CSP صارمة تحتاج اختبار متصفح
-   حقيقي قبل التفعيل لتفادي كسر اللعبة؛ لا تضفها دون ذلك الاختبار.
-9. **لا رفع مباشر لصور المستخدم إلى مجلد يُقدَّم عبر الويب دون معالجة** — الصور المرفوعة من
-   اللاعب تبقى داخل IndexedDB (Blob)، وليست ملفات على القرص يقدّمها الخادم.
-10. **RTL افتراضي** — أي نص واجهة جديد يمرّ عبر `src/ui/i18n.ts` بكلا اللغتين، ولا نص عربي أو
-    إنجليزي ثابت مباشرة في ملفات `src/ui/*.ts` خارج جدول الترجمة.
-11. **لا وضع فاتح/داكن قابل للتبديل** — هذا متعمّد وليس نقصًا: اللعبة ذات هوية فنية واحدة ثابتة
-    (`color-scheme: dark` في `src/style.css`)، وليست موقعًا محتوى يحتاج تفضيل القارئ.
+## 1. قبل أي تعديل
+1. اقرأ `AI/PROJECT.md` ثم `foundation.json`.
+2. افهم الطبقة التي ستعدّلها قبل أن تلمسها.
+3. لا تغيّر التقنيات المعتمدة، ولا تضف مكتبة — هذه قرارات عامة تُتخذ في Foundation (`decisions/`).
+
+## 2. الملفات المُدارة — لا تُعدَّل هنا
+`AI/RULES.md`, `AI/WORKFLOW.md`, `AGENTS.md`, `.editorconfig`, `.gitattributes`, `.gitignore`,
+`eslint.config.js`, `scripts/build.mjs`, `scripts/serve.mjs`, `scripts/check.mjs`, `src/js/foundation/*`,
+`docker-compose.yml`, `docker/nginx/default.conf`, `.github/workflows/ci.yml`
+و(full-stack) `app/Core/*`, `docker/php/*`, `docker/mysql/my.cnf`.
+إن احتاج أحدها تغييراً: اقترح القرار في Foundation، ثم `node tools/sync.mjs` لكل المشاريع.
+
+## 3. البنية
+- الواجهة: `src/js/` بطبقات `ui → services → repositories`، و`domain/` نقي بلا I/O.
+- محركات الألعاب/المحاكاة: `src/js/engine/`.
+- الأنماط: `src/sass/` فقط. الترجمة: `src/i18n/<lang>.json` فقط.
+- ملفات ثابتة: `public/`. الناتج: `dist/` أو `public/assets/` — لا تُعدَّل يدوياً ولا تُرفع.
+- (full-stack) `Route → Middleware → Controller → Service → Repository → Model`:
+  - لا منطق أعمال في Controller، لا استعلام في Service، الاستعلامات في Repository عبر Eloquent.
+  - `public/` هو Document Root الوحيد، و`public/index.php` نقطة الدخول الوحيدة.
+  - ردود JSON: `{ "ok": true, "data": … }` / `{ "ok": false, "error": { "code", "message" } }`.
+
+## 4. الكود
+- JavaScript ES modules فقط (لا TypeScript، لا IIFE globals جديدة).
+- PHP: `declare(strict_types=1);`، type declarations، PSR-4 (`App\` → `app/`)، PSR-12.
+- التسمية: ملفات JS/SCSS/Twig kebab-case، PHP classes PascalCase، مفاتيح التخزين `p{id}.{name}`.
+- لا نصوص واجهة داخل الكود: كل نص عبر `t("key")` ومفتاحه موجود في **كل** لغات `src/i18n/`.
+- الألوان عبر CSS variables — والوضع الداكن يعمل لكل عنصر جديد.
+- لا `innerHTML` لبيانات المستخدم بدون تهريب. لا أسرار في Git. Prepared statements / Eloquent دائماً.
+
+## 5. بعد التنفيذ
+1. `npm run check` و `npm test` و `npm run build` — يجب أن تنجح كلها.
+2. حدّث `CHANGELOG.md` والتوثيق إن تغيّر سلوك أو بنية.
+3. **لا تدّعِ نجاح شيء لم تشغّله فعلاً.**
+
+## 6. Docker
+- `docker compose up -d` · `docker compose down` · `docker compose logs -f`
+- الخدمات `{service}-{id}`، المنفذ `8{id}`، phpMyAdmin `9{id}`.

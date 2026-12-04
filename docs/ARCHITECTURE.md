@@ -6,27 +6,36 @@
 عند التعارض، "تحديث World & Movement" يلغي المواصفات الأولى: لا طيران، ولا Orbit Camera في النسخة الأساسية.
 
 ## 1. التقنيات
-- TypeScript (strict) + Three.js + Vite.
-- `idb` للتخزين، `vite-plugin-pwa` للعمل دون إنترنت، `vitest` للاختبارات.
+- JavaScript (ES modules) + Three.js، بناء Foundation الموحّد (esbuild + sass) — قرار Foundation 0003/0004.
+- `idb` للتخزين، Service Worker موحّد من Foundation للعمل دون إنترنت، `node --test` للاختبارات.
 - واجهة HTML/CSS بلا إطار عمل. العربية افتراضية (RTL) مع الإنجليزية.
 - فيزياء مكتوبة خصيصاً بلا محرك خارجي.
-- Docker: مرحلة dev (Vite)، ومرحلة prod تبني ملفات static ويقدمها Express الصغير. الناتج قابل للاستضافة على أي خادم static.
+- Docker: `node-002` يبني ويراقب، و`web-002` (nginx) يقدّم `dist/`. الناتج قابل للاستضافة على أي خادم static.
 
 ## 2. البنية
     src/
-      core/      حلقة اللعبة، الإعدادات، الأحداث
-      world/     World, Chunk, Grid, حدود المنصة
-      blocks/    السجل المركزي للقطع وأشكالها
-      physics/   الجاذبية والتصادم و raycast
-      player/    الحركة، الكاميرا، الإدخال (لوحة مفاتيح/لمس)
-      render/    المشهد، الإضاءة، الخامات، InstancedMesh
-      building/  الوضع، المعاينة، التحديد، السجل (Undo/Redo)
-      storage/   IndexedDB، الحفظ التلقائي، التصدير/الاستيراد، الترقية
-      ui/        الشاشات والمكونات والترجمة
-    server/      خادم static للإنتاج
-    tests/
+      i18n/              ar.json, en.json — كل نصوص الواجهة
+      sass/app.scss      الأنماط (ملف واحد لكل اللغات: build.rtl = false)
+      js/
+        main.js          التجميع والحلقة
+        engine/          محرك اللعبة (domain + services حسب معيار Foundation)
+          core/          حلقة اللعبة، الإعدادات
+          world/         World, Chunk, Grid, حدود المنصة
+          blocks/        السجل المركزي للقطع وأشكالها
+          physics/       الجاذبية والتصادم و raycast
+          player/        الإدخال (لوحة مفاتيح/لمس/يد تحكم)
+          render/        المشهد، الإضاءة، الخامات، InstancedMesh
+          building/      الوضع، المعاينة، التحديد، السجل (Undo/Redo)
+          vehicle/  audio/
+        domain/          صيغة ملف العالم (تصدير/استيراد، الترقية)
+        repositories/    IndexedDB (world-repository.js)
+        services/        الجلسة والحفظ التلقائي
+        ui/              الشاشات والمكونات، pwa.js
+        foundation/      وحدات Foundation المُدارة
+    public/icons/
+    tests/               node:test (+ fixtures/perf-worlds)
 
-`world` و `physics` و `building` لا تعتمد على Three.js أو DOM، فتُختبر مستقلة.
+`engine/world` و `engine/physics` و `engine/building` لا تعتمد على Three.js أو DOM، فتُختبر مستقلة.
 
 ## 3. العالم والقطع
 - الوحدة: خلية 1×1×1. المنصة 128×128 والارتفاع 64 (قيم في الإعدادات لا في بيانات البناء).

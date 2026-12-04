@@ -2,7 +2,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const types = ['cube_wood', 'cube_stone', 'cube_brick', 'cube_concrete', 'slab_wood', 'stair_stone'];
-mkdirSync('perf-worlds', { recursive: true });
+mkdirSync('tests/fixtures/perf-worlds', { recursive: true });
 
 for (const count of [5000, 20000, 60000]) {
   const blocks = [];
@@ -14,6 +14,6 @@ for (const count of [5000, 20000, 60000]) {
         blocks.push([types[blocks.length % types.length], x, y, z, 0]);
       }
   const file = { app: 'joudcraft', formatVersion: 2, name: `perf ${count}`, settings: { size: 128, height: 64 }, blocks, images: {} };
-  writeFileSync(`perf-worlds/perf-${count}.joudcraft.json`, JSON.stringify(file));
-  console.log(`perf-worlds/perf-${count}.joudcraft.json`);
+  writeFileSync(`tests/fixtures/perf-worlds/perf-${count}.joudcraft.json`, JSON.stringify(file));
+  console.log(`tests/fixtures/perf-worlds/perf-${count}.joudcraft.json`);
 }

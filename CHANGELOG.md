@@ -1,5 +1,15 @@
 # سجل الإصدارات
 
+
+## [Unreleased]
+### Changed
+- Foundation Standard v2: TypeScript → JavaScript، Vite → بناء Foundation (esbuild + sass)، vitest → `node --test` (74 اختبار).
+- البنية: `src/js/engine/*` للمحرك، `domain/`, `repositories/`, `services/`, `ui/`؛ أسماء الملفات kebab-case.
+- الترجمات في `src/i18n/{ar,en}.json` عبر وحدة Foundation؛ الـ Service Worker الموحّد بدل vite-plugin-pwa.
+- Docker: `node-002` + `web-002` (nginx) على 8002 بدل Express. مفتاح الإعدادات `p002.settings` (مع ترحيل القديم).
+
+### Removed
+- `server/` (Express)، `Dockerfile`، `vite.config.ts`، `tsconfig.json`.
 ## 1.5.0
 - مؤثرات صوتية مولّدة في المتصفح: وضع وإزالة حسب المادة، باب وتلوين، خطوات وقفز وهبوط، محرك السيارة والاصطدام، نقرة القوائم.
 - أصوات طبيعة خفيفة (عصافير نهاراً وصرصار ليلاً)، ومستوى صوت قابل للضبط من الإعدادات.

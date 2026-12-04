@@ -2,43 +2,37 @@
 
 لعبة بناء إبداعي محلية بمنظور الشخص الأول. المعمارية: `docs/ARCHITECTURE.md`.
 
-## التشغيل
-```bash
-docker compose up --build          # تطوير: http://localhost:3000
-docker build --target prod -t joudcraft . && docker run --rm -p 3000:3000 joudcraft   # إنتاج
-```
-بعد تغيير الحزم: `docker compose up --build -V`.
+## التشغيل — Quick start
 
-## الاختبارات
-```bash
-docker compose run --rm app-002 npx vitest run
-```
-(يحتاج مجلد `tests` داخل الصورة، فأعد البناء بعد تعديل الاختبارات.)
+| الطريقة | الأمر | العنوان |
+|---|---|---|
+| تطوير | `npm install && npm run dev` | http://127.0.0.1:8002 |
+| Docker | `docker compose up -d` | http://127.0.0.1:8002 |
+| نشر | `npm ci && npm run build` ← ارفع `dist/` | أي استضافة ثابتة |
+
+الاختبارات والفحص: `npm test` · `npm run check`.
 
 ## الحالة
 المراحل 1–4: الحركة، البناء، أدوات التعديل وUndo/Redo، وتحكم اللمس مع إعدادات الأزرار. ثم الحفظ التلقائي وإدارة العوالم وتصدير واستيراد JSON. ثم PWA ومنع تكبير الشاشة.
 
 ## الهاتف
-من هاتف على نفس الشبكة: `http://<عنوان-الكمبيوتر>:3000`. اللعب بالوضع الأفقي فقط.
+من هاتف على نفس الشبكة: `HOST=0.0.0.0 npm run dev` ثم `http://<عنوان-الكمبيوتر>:8002`. اللعب بالوضع الأفقي فقط.
 
 ## تسلق الجدار
 اقفز على الجدار واستمر بالدفع للأمام حتى القمة.
 
 ## التثبيت والعمل دون إنترنت
-Service Worker يعمل في نسخة الإنتاج فقط:
-```bash
-docker compose --profile prod up --build prod-002    # http://localhost:8080
-```
+الـ Service Worker (من Foundation) جزء من كل بناء، و`npm run dev` يجرّبه على localhost.
 التثبيت على هاتف يتطلب استضافة بـ HTTPS (عنوان الشبكة المحلية بـ HTTP لا يكفي).
 
 ## وثائق
-`docs/ARCHITECTURE.md` · `docs/TESTING.md` · `docs/PERFORMANCE.md` · `docs/DEPLOY.md` · `docs/NEXT.md` · `CHANGELOG.md`
+`docs/ARCHITECTURE.md` · `docs/DEVELOPMENT.md` · `docs/TESTING.md` · `docs/PERFORMANCE.md` · `docs/DEPLOYMENT.md` · `docs/ROADMAP.md` · `CHANGELOG.md`
 
 ## إضافة قطعة جديدة
-خامة أو شكل موجود: سطر في `src/blocks/registry.ts`. خامة جديدة: رسامها في `src/render/textures.ts` واسمها في `src/ui/i18n.ts`.
+خامة أو شكل موجود: سطر في `src/js/engine/blocks/registry.js`. خامة جديدة: رسامها في `src/js/engine/render/textures.js` واسمها في `src/i18n/ar.json` و `en.json`.
 
 ## الترخيص
-MIT (ملف `LICENSE`). مكتبات التشغيل: three (MIT) و idb (ISC) و express (MIT) و workbox (MIT).
+MIT (ملف `LICENSE`). مكتبات التشغيل: three (MIT) و idb (ISC).
 
 ## الأبواب والألوان والصور
 - `F` أو ✋ يفتح الباب ويغلقه، و`P` أو 🖌 يلوّن القطعة المستهدفة.

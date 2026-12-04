@@ -1,5 +1,13 @@
+# Managed by Foundation — extra entries go in foundation.json "gitignore".
 node_modules/
 dist/
-perf-worlds/
 .env
-npm-debug.log
+_to_delete/
+.env.local
+*.log
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+Claude outputs/
+tests/fixtures/perf-worlds/

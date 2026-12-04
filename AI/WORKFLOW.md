@@ -1,52 +1,22 @@
-# سير العمل على JoudCraft / P-002
+<!-- Managed by Foundation (kit/common/AI/WORKFLOW.md) — identical in every project. Change it in Foundation only. -->
+# WORKFLOW — طريقة العمل
 
-## التشغيل محليًا (تطوير)
-```bash
-docker compose up --build          # app-002 → http://localhost:3000
-```
-بعد تغيير الحزم (`package.json`): `docker compose up --build -V`.
+## مهمة عادية (ميزة / إصلاح)
+1. **افهم**: اقرأ `AI/PROJECT.md` وحدد الطبقة (ui / services / repositories / domain — أو Controller / Service / Repository).
+2. **خطط**: اكتب الخطوات باختصار. إن كانت المهمة تمس ملفاً مُداراً أو مكتبة جديدة → توقف واطلب قراراً عاماً.
+3. **نفّذ** على خطوات صغيرة، كل خطوة قابلة للتشغيل.
+4. **ترجم**: أي نص جديد → مفتاح في كل ملفات `src/i18n/`.
+5. **تحقق**: `npm run check` → `npm test` → `npm run build`.
+6. **وثّق**: `CHANGELOG.md` (قسم Unreleased) + docs عند تغيّر السلوك.
+7. **Commit**: Conventional Commits — `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`.
 
-## الإنتاج محليًا (مع العمل دون إنترنت)
-```bash
-docker compose --profile prod up --build prod-002    # http://localhost:8080
-```
-التثبيت كـ PWA على هاتف يتطلب HTTPS فعليًا (HTTP على الشبكة المحلية لا يكفي).
+## قرار عام (يمس كل المشاريع)
+1. اكتب `decisions/NNNN-title.md` في Foundation (السياق، القرار، الأثر على كل مشروع).
+2. حدّث `STANDARD.md` و/أو `kit/`.
+3. ارفع `STANDARD_VERSION` (SemVer) في `STANDARD.md` و`tools/projects.json`.
+4. `node tools/sync.mjs` ثم `node tools/audit.mjs` — صفر مخالفات قبل الإغلاق.
 
-## الاختبار
-```bash
-docker compose run --rm app-002 npx vitest run
-# أو محليًا بدون Docker:
-npm test
-```
-ثم راجع قائمة الاختبار اليدوي الكاملة (23 بندًا) في `docs/TESTING.md` قبل أي إصدار.
-**لا تُعلن أي تعديل "جاهزًا" قبل تشغيل الاثنين (vitest + القائمة اليدوية ذات الصلة).**
-
-## قياس الأداء
-```bash
-npm run perf:worlds
-# أو عبر Docker:
-docker compose run --rm -v ./perf-worlds:/app/perf-worlds app-002 node scripts/make-worlds.mjs
-```
-استورد الملفات الناتجة من `perf-worlds/` داخل اللعبة وفعّل "إظهار الأداء"، ثم سجّل الأرقام في
-`docs/PERFORMANCE.md`.
-
-## إضافة قطعة أو خامة جديدة
-1. عرّف القطعة في `src/blocks/registry.ts` (المعرّف، التصنيف، الشكل، صناديق التصادم، `solid`).
-2. إن احتاجت خامة جديدة: ارسمها في `src/render/textures.ts`.
-3. أضف اسمها في `src/ui/i18n.ts` لكلا اللغتين (ar/en).
-4. لا تُغيّر معرّف قطعة موجودة أبدًا — فقط أضف جديدة.
-
-## تغيير شكل البيانات المحفوظة
-1. ارفع `FORMAT_VERSION` في `src/storage/format.ts`.
-2. أضف مسار ترقية (migration) من الإصدار السابق.
-3. اختبر: استيراد ملف عالم بصيغة قديمة يجب أن يُرقَّى بنجاح أو يُرفض بوضوح إن كان تالفًا.
-
-## النشر للإنتاج (خادم خارجي)
-راجع `docs/DEPLOY.md` — اللعبة ملفات static بالكامل (`dist/`)، تُرفع لأي استضافة static أو تُشغَّل
-عبر `server/index.js` (Express) خلف Nginx/HTTPS.
-
-## قبل أي Commit
-- `npm run build` (يشمل `tsc --noEmit`) يمر بدون أخطاء type
-- `npm test` يمر بدون فشل جديد
-- أي بند من `docs/TESTING.md` يتأثر بالتغيير أُعيد اختباره يدويًا
-- `CHANGELOG.md` محدَّث إن كان التغيير يستحق سطرًا
+## الإصدار
+1. `npm run check && npm test && npm run build`
+2. ارفع `version` في `package.json`، انقل Unreleased في `CHANGELOG.md` إلى رقم الإصدار.
+3. `git tag vX.Y.Z`
