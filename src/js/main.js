@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { createTheme } from './foundation/theme.js';
 import { createSound, surfaceOf } from './engine/audio/sound.js';
 import { Editor } from './engine/building/editor.js';
 import { getBlock } from './engine/blocks/registry.js';
@@ -34,6 +35,9 @@ import { overlaps } from './engine/physics/aabb.js';
 import { CAR, carBlocked, carBoxes, createCar, stepCar } from './engine/vehicle/car.js';
 import { WorldRepository } from './repositories/world-repository.js';
 import { WorldSession } from './services/session.js';
+
+// Light / dark / auto like every Foundation project (menus and HUD; the 3D sky is the scene's own).
+createTheme({ storageKey: 'p002.theme' }).apply();
 import { imageId } from './domain/world-format.js';
 import { blockBoxes, World } from './engine/world/world.js';
 

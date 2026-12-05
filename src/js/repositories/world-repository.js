@@ -10,7 +10,7 @@ export class WorldRepository {
         this.db = db;
     }
 
-    static async open(name = 'joudcraft') {
+    static async open(name = 'p002') {
         const db = await openDB(name, 2, {
             upgrade(database, from) {
                 if (from < 1) {

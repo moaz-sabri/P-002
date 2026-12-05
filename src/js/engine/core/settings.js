@@ -2,8 +2,6 @@
 export const BUTTON_GROUPS = ['joystick', 'jump', 'run', 'build', 'rotate', 'interact', 'edit', 'history'];
 
 const STORE = 'p002.settings';
-/** Before Foundation v2 the settings lived under this key; read once so nobody loses them. */
-const LEGACY_STORE = 'joudcraft.settings';
 
 const defaults = () => ({
     lang: 'ar',
@@ -24,7 +22,7 @@ const defaults = () => ({
 export function loadSettings() {
     const base = defaults();
     try {
-        const saved = JSON.parse(localStorage.getItem(STORE) ?? localStorage.getItem(LEGACY_STORE) ?? '{}');
+        const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
         // Older settings had a single speed; keep the player's choice for every device.
         const old = saved.lookSpeed ?? base.lookSpeed;
         return { ...base, touchSpeed: old, padSpeed: old, ...saved, buttons: { ...base.buttons, ...saved.buttons } };

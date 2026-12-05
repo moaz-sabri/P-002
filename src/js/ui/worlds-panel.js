@@ -19,7 +19,7 @@ function download(name, json) {
 /** World list and import. Built with DOM nodes so names are never parsed as HTML. */
 export function createWorldsPanel(root, session, lang, onOpened, onClose, onChanged) {
     const picker = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' });
-    const card = el('div', '', 'card worlds');
+    const card = el('div', '', 'panel worlds');
     root.append(card);
     let message = null;
     let pending = null;
@@ -69,7 +69,7 @@ export function createWorldsPanel(root, session, lang, onOpened, onClose, onChan
         const list = el('ul');
         for (const world of worlds) {
             const row = el('li');
-            const actions = el('div', '', 'row');
+            const actions = el('div', '', 'strip');
             const isCurrent = world.id === store.current?.id;
             row.className = isCurrent ? 'current' : '';
             const when = new Date(world.updatedAt).toLocaleString(lang(), { dateStyle: 'medium', timeStyle: 'short' });
@@ -105,7 +105,7 @@ export function createWorldsPanel(root, session, lang, onOpened, onClose, onChan
         }
         nodes.push(worlds.length ? list : el('p', t(lang(), 'empty')));
 
-        const footer = el('div', '', 'row');
+        const footer = el('div', '', 'strip');
         if (store)
             footer.append(button('importWorld', () => picker.click()));
         footer.append(button('close', onClose));

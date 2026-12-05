@@ -1,13 +1,30 @@
 {
-  "standard": "2.0.0",
+  "standard": "2.1.0",
   "id": "002",
   "name": "joudcraft",
   "title": "JoudCraft",
   "type": "frontend",
+  "tagline": "ابنِ عالمك قطعةً قطعة — لعبة بناء إبداعي بمنظور الشخص الأول، على جهازك.",
+  "description": "لعبة بناء ثلاثية الأبعاد في المتصفح (PWA): منصة واحدة، قطع بأشكال وخامات، أدوات تحديد ونسخ وتراجع، سيارة، أبواب وألوان وصور، ووضع ليل. العوالم محفوظة في المتصفح مع تصدير واستيراد JSON.",
+  "features": [
+    "بناء بالقطع: مكعب، بلاطة، درج، منحدر، عمود… بخامات متعددة",
+    "تحديد ونسخ ونقل وحذف مجموعات، وتراجع/إعادة",
+    "تحكم بالكيبورد والفأرة واللمس ويد التحكم",
+    "سيارة قابلة للقيادة، أبواب، ألوان وصور على الأسطح، وضع ليل",
+    "حفظ تلقائي وإدارة عوالم وتصدير/استيراد"
+  ],
+  "addons": [
+    "3D: Three.js (`src/js/engine`)",
+    "IndexedDB عبر `idb`",
+    "واجهة لا تنعكس مع العربية (`build.rtl: false`)"
+  ],
   "languages": [
     "ar",
     "en"
   ],
+  "docs": {
+    "userGuide": true
+  },
   "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "build": {
     "root": "dist",

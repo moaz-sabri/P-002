@@ -14,7 +14,7 @@ export function createSettingsPanel(root, settings, onChange, onClose) {
     const draw = () => {
         const { lang } = settings;
         root.innerHTML = `
-      <div class="card settings">
+      <div class="panel settings">
         <h2>${t(lang, 'settings')}</h2>
         <label>${t(lang, 'touchButtons')}
           <select name="touch">${['auto', 'on', 'off'].map((v) => `<option value="${v}"${v === settings.touch ? ' selected' : ''}>${t(lang, v)}</option>`).join('')}</select>

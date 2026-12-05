@@ -14,7 +14,7 @@
 | البناء (تحديد، نسخ، Undo/Redo) | `engine/building/` |
 | الرسم | `engine/render/` (Three.js فقط هنا) |
 | صيغة الملف | `src/js/domain/world-format.js` |
-| التخزين | `src/js/repositories/world-repository.js` (IndexedDB `joudcraft`) |
+| التخزين | `src/js/repositories/world-repository.js` (IndexedDB `p002`) |
 | الجلسة والحفظ التلقائي | `src/js/services/{session,autosave}.js` |
 | الواجهة | `src/js/ui/*.js` |
 

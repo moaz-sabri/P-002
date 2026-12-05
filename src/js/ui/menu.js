@@ -21,7 +21,7 @@ export function createMenu(root, onPlay, onSettings, onAction) {
 
     const draw = () => {
         root.innerHTML = `
-      <div class="card main-menu">
+      <div class="panel main-menu">
         <h1>${LOGO}<bdi>${t(lang, 'title')}</bdi></h1>
         <p class="sub"></p>
         <button class="primary" data-action="play">${icon('play')}${t(lang, started ? 'resume' : world === null ? 'start' : 'continue')}</button>
