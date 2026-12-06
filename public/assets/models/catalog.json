@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "characters",
+      "name": {
+        "ar": "شخصيات",
+        "en": "Characters"
+      }
+    },
+    {
+      "id": "props",
+      "name": {
+        "ar": "مجسمات",
+        "en": "Props"
+      }
+    }
+  ],
+  "models": [
+    {
+      "id": "sonic",
+      "category": "characters",
+      "file": "characters/sonic.glb",
+      "name": {
+        "ar": "سونيك",
+        "en": "Sonic"
+      },
+      "height": 1,
+      "note": "الخامة (FP-Sonic_OBJ-file.bmp) ناقصة من ملف blend"
+    },
+    {
+      "id": "spiderman-rooftop",
+      "category": "props",
+      "file": "props/spiderman-rooftop.glb",
+      "name": {
+        "ar": "سطح سبايدرمان",
+        "en": "Spiderman rooftop"
+      },
+      "height": 0.55
+    }
+  ]
+}

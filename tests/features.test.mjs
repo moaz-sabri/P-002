@@ -19,6 +19,18 @@ function setup(id, player = { x: 20, y: 0, z: 20 }) {
     return { world, editor, select: (next) => (selected = next) };
 }
 
+describe('glass door', () => {
+    it('behaves like the wooden door and is two cells high', () => {
+        const { world, editor } = setup('door_pane');
+        editor.primary(floor(0, 0, 0));
+        assert.equal(world.get(0, 1, 0)?.id, 'door_pane');
+        editor.interact(on(0, 1, 0));
+        assert.deepEqual([world.get(0, 0, 0).state & DOOR_OPEN, world.get(0, 1, 0).state & DOOR_OPEN], [1, 1]);
+        editor.secondary(on(0, 0, 0));
+        assert.deepEqual(world.all(), []);
+    });
+});
+
 describe('door', () => {
     const walk = (world) => {
         const body = createBody(0.5, 0, 3);
@@ -133,5 +145,22 @@ describe('aiming at a surface', () => {
         editor.primary(on(0, 0, 0));
         assert.equal((world.all()).length, 1);
         assert.equal(editor.canBuild(editor.preview(on(0, 0, 0))), false);
+    });
+});
+
+describe('model blocks', () => {
+    it('are one solid cell each and survive a save and load', () => {
+        const { world, editor } = setup('model_sonic');
+        editor.primary(floor(0, 0, 0));
+        assert.equal(world.get(0, 0, 0)?.id, 'model_sonic');
+        assert.ok(world.solidsIn);
+        const text = serialize('t', world.all());
+        assert.equal(parseWorld(text).blocks[0].id, 'model_sonic');
+    });
+
+    it('have names and a category from the catalog', async () => {
+        const { BLOCKS } = await import('../src/js/engine/blocks/registry.js');
+        const models = BLOCKS.filter((b) => b.shape === 'model');
+        assert.deepEqual(models.map((b) => [b.id, b.category]), [['model_sonic', 'characters'], ['model_spiderman-rooftop', 'props']]);
     });
 });

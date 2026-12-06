@@ -18,7 +18,8 @@ import { readImage } from './ui/read-image.js';
 import { createGamepad } from './engine/player/gamepad.js';
 import { createPadFocus } from './ui/pad-focus.js';
 import { createView } from './engine/render/scene.js';
-import { renderThumbnails } from './engine/render/thumbnails.js';
+import { preloadModels } from './engine/render/model-loader.js';
+import { renderModelThumbnails, renderThumbnails } from './engine/render/thumbnails.js';
 import { createWorldView } from './engine/render/world-view.js';
 import { createHotbar } from './ui/hotbar.js';
 import { t } from './i18n.js';
@@ -141,6 +142,11 @@ async function boot() {
     const ghost = createGhost(view.scene);
     const effects = createEffects(view.scene);
     const images = renderThumbnails();
+    // Models are bigger files: the game starts without them and they appear once loaded.
+    preloadModels().then(() => {
+        renderModelThumbnails(images);
+        worldView.refresh();
+    });
     welcome.setBlocks(['cube_brick', 'cube_wood', 'cube_glass', 'stair_stone', 'cube_stone'].map((id) => images.get(id)));
     const body = createBody(0, 0, 0);
 

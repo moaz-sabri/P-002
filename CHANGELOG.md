@@ -2,6 +2,8 @@
 
 
 ## [Unreleased]
+- باب زجاجي `door_pane` بنفس نظام الباب والنافذة.
+- مجسمات GLB كقطع: تصنيفا «شخصيات» و«مجسمات» في المكتبة، تُضاف من `public/assets/models/catalog.json` (سونيك، سطح سبايدرمان).
 - Foundation Standard 2.2.0: `npm run package` يبني زيب النشر.
 ### Changed
 - Foundation Standard v2: TypeScript → JavaScript، Vite → بناء Foundation (esbuild + sass)، vitest → `node --test` (74 اختبار).

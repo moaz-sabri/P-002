@@ -15,6 +15,7 @@ Docker: `docker compose up -d` → http://127.0.0.1:8002
 | الشيء | المكان |
 |---|---|
 | قطعة / خامة | `engine/blocks/registry.js`، والرسم في `engine/render/textures.js`، والاسم في `src/i18n` |
+| مجسّم GLB (شخصية / مجسّم) | ملف `.glb` في `public/assets/models/<تصنيف>/` + سطر في `public/assets/models/catalog.json` (`height` بالخلايا، يظهر بالمكتبة تلقائياً كقطعة `model_<id>`) |
 | زر لمس | `ui/touch-controls.js` + `BUTTON_GROUPS` في `engine/core/settings.js` |
 | أداء | `npm run perf:worlds` ثم استيراد `tests/fixtures/perf-worlds/*` |
 | نص واجهة | `src/i18n/*.json` (كل اللغات) ثم `t("key")` |

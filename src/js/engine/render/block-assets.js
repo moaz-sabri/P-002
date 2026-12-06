@@ -18,7 +18,8 @@ export function assetsFor({ shape, material }, state = 0) {
         geometries.set(key, (geometry = shapeGeometry(key)));
     let surface = materials.get(material);
     if (!surface) {
-        const map = blockTexture(material);
+        // Models bring their own materials; this one only draws the placement preview.
+        const map = shape === 'model' ? null : blockTexture(material);
         surface = new MeshStandardMaterial({
             map,
             roughness: material === 'metal' ? 0.45 : 0.9,

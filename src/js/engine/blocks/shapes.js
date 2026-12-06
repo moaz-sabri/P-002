@@ -17,6 +17,8 @@ export const SHAPE_BOXES = {
     doorOpen: [[0, 0, 0, 0.16, 1, 1]],
     window: [[0, 0, 0.44, 1, 1, 0.56]],
     fence: [[0.4, 0, 0.4, 0.6, 1, 0.6], [0, 0.3, 0.45, 1, 0.45, 0.55], [0, 0.7, 0.45, 1, 0.85, 0.55]],
+    // Models stand in one cell; the collision box is the same for all of them.
+    model: [[0.15, 0, 0.15, 0.85, 1, 0.85]],
     // Drawn lying on the floor; other faces rotate it.
     panel: [[0, 0, 0, 1, PLATE, 1]],
 };

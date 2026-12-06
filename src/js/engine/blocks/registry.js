@@ -1,4 +1,6 @@
-export const CATEGORIES = ['basic', 'geometry', 'openings', 'decor'];
+import { MODELS, MODEL_CATEGORIES, modelOf } from './models.js';
+
+export const CATEGORIES = ['basic', 'geometry', 'openings', 'decor', ...MODEL_CATEGORIES];
 
 // Adding a block is one entry here.
 const variants = {
@@ -7,13 +9,16 @@ const variants = {
     slab: ['wood', 'stone', 'paint'],
     stair: ['wood', 'stone', 'brick', 'paint'],
     ramp: ['wood', 'concrete'],
-    door: ['wood'],
+    door: ['wood', 'pane'],
     window: ['pane'],
     fence: ['wood', 'stone'],
     panel: ['picture', 'paint', 'lamp'],
+    model: MODELS.map((m) => m.id),
 };
 
 function categoryOf(shape, material) {
+    if (shape === 'model')
+        return modelOf(material).category;
     if (shape === 'door' || shape === 'window' || shape === 'fence')
         return 'openings';
     if (shape === 'panel' || material === 'paint' || material === 'lamp')
