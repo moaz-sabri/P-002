@@ -2,6 +2,7 @@
 
 
 ## [Unreleased]
+- Foundation Standard 2.2.0: `npm run package` يبني زيب النشر.
 ### Changed
 - Foundation Standard v2: TypeScript → JavaScript، Vite → بناء Foundation (esbuild + sass)، vitest → `node --test` (74 اختبار).
 - البنية: `src/js/engine/*` للمحرك، `domain/`, `repositories/`, `services/`, `ui/`؛ أسماء الملفات kebab-case.

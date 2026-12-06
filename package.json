@@ -14,6 +14,7 @@
     "test": "eslint src tests scripts && node --test \"tests/**/*.test.mjs\"",
     "lint": "eslint src tests scripts",
     "check": "node scripts/check.mjs",
+    "package": "node scripts/build.mjs && node scripts/package.mjs",
     "perf:worlds": "node scripts/make-worlds.mjs"
   },
   "dependencies": {
