@@ -1,7 +1,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MODELS, modelOf } from '../blocks/models.js';
 
-const BASE = './assets/models/';
+const BASE = '/models/';
 const loader = new GLTFLoader();
 const loaded = new Map();
 

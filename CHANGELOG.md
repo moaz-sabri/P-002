@@ -2,8 +2,11 @@
 
 
 ## [Unreleased]
+- دخول اختياري عبر TAM ومزامنة العوالم والصور بين الأجهزة (آخر تعديل يفوز): اللعبة تعمل كاملة بلا حساب، وعوالم الجهاز تُدمج في الحساب عند أول دخول. خادم PHP (Slim-less Core + Eloquent + MySQL) للدخول والمزامنة فقط؛ حدود الخطة 5000/50000/بلا حد سجلاً.
+- IndexedDB الإصدار 3: `outbox` و`sync` (ترقية تحفظ كل العوالم والصور).
+- المشروع الآن `full-stack` (Docker: PHP-FPM + nginx + MySQL). المجسّمات انتقلت إلى `public/models/` (كانت `public/assets/models/`).
 - باب زجاجي `door_pane` بنفس نظام الباب والنافذة.
-- مجسمات GLB كقطع: تصنيفا «شخصيات» و«مجسمات» في المكتبة، تُضاف من `public/assets/models/catalog.json` (سونيك، سطح سبايدرمان).
+- مجسمات GLB كقطع: تصنيفا «شخصيات» و«مجسمات» في المكتبة، تُضاف من `public/models/catalog.json` (سونيك، سطح سبايدرمان).
 - Foundation Standard 2.2.0: `npm run package` يبني زيب النشر.
 ### Changed
 - Foundation Standard v2: TypeScript → JavaScript، Vite → بناء Foundation (esbuild + sass)، vitest → `node --test` (74 اختبار).

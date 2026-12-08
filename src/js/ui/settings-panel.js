@@ -10,7 +10,8 @@ const SPEEDS = [
     ['lookSpeed', 'mouse'], ['touchSpeed', 'touch'], ['padSpeed', 'gamepad'],
 ];
 
-export function createSettingsPanel(root, settings, onChange, onClose) {
+/** renderAccount(container) fills the optional account card (see ui/account.js). */
+export function createSettingsPanel(root, settings, onChange, onClose, renderAccount = () => { }) {
     const draw = () => {
         const { lang } = settings;
         root.innerHTML = `
@@ -36,8 +37,10 @@ export function createSettingsPanel(root, settings, onChange, onClose) {
             <option value="en"${lang === 'en' ? ' selected' : ''}>English</option>
           </select>
         </label>
+        <div class="account" hidden></div>
         <button class="primary" data-close>${t(lang, 'close')}</button>
       </div>`;
+        renderAccount(root.querySelector('.account'));
     };
 
     root.addEventListener('input', (e) => {

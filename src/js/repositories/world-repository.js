@@ -1,23 +1,67 @@
 import { openDB } from 'idb';
 import { chunkKey } from '../engine/world/world.js';
 import { FORMAT_VERSION, fromRow, toRow } from '../domain/world-format.js';
+import { chunkRid, parseChunkRid } from '../domain/sync-records.js';
 
 const chunksOf = (worldId) => IDBKeyRange.bound([worldId, ''], [worldId, '￿']);
 
+/** Every change of a synced store is noted in "outbox" inside the same transaction, so it is never lost
+ *  (also offline and before any sign-in); services/sync.js sends the notes when there is an account. */
+const note = (tx, store, rid, at) => tx.objectStore('outbox').put({ id: `${store}/${rid}`, store, rid, at });
+
 export class WorldRepository {
     db;
+    listeners = new Set();
     constructor(db) {
         this.db = db;
     }
 
+    /** Called after a change that has to reach the account. */
+    onSyncedChange(listener) {
+        this.listeners.add(listener);
+    }
+
+    changed() {
+        for (const listener of this.listeners)
+            listener();
+    }
+
+    /** The raw storage for services/sync.js: remote changes are applied without being noted as local edits. */
+    storage() {
+        const { db } = this;
+        return {
+            all: (store) => db.getAll(store),
+            async commit(ops) {
+                if (!ops.length)
+                    return;
+                const tx = db.transaction([...new Set(ops.map((op) => op.store))], 'readwrite');
+                const writes = ops.map((op) => {
+                    const store = tx.objectStore(op.store);
+                    if (op.clear)
+                        return store.clear();
+                    if (op.put)
+                        return store.put(op.put);
+                    return store.delete(op.store === 'chunks' ? parseChunkRid(op.remove) : op.remove);
+                });
+                await Promise.all([...writes, tx.done]);
+            },
+        };
+    }
+
     static async open(name = 'p002') {
-        const db = await openDB(name, 2, {
+        const db = await openDB(name, 3, {
             upgrade(database, from) {
                 if (from < 1) {
                     database.createObjectStore('worlds', { keyPath: 'id' });
                     database.createObjectStore('chunks', { keyPath: ['worldId', 'key'] });
                 }
-                database.createObjectStore('images', { keyPath: 'id' });
+                if (from < 2)
+                    database.createObjectStore('images', { keyPath: 'id' });
+                if (from < 3) {
+                    // outbox: what changed and when; sync: which account this device syncs with, and the pull cursor.
+                    database.createObjectStore('outbox', { keyPath: 'id' });
+                    database.createObjectStore('sync', { keyPath: 'id' });
+                }
             },
             // Let a newer version of the game upgrade instead of waiting on this tab.
             blocking() {
@@ -32,7 +76,16 @@ export class WorldRepository {
     }
 
     async saveImage(id, data) {
-        await this.db.put('images', { id, data });
+        const tx = this.db.transaction(['images', 'outbox'], 'readwrite');
+        const known = await tx.objectStore('images').get(id);
+        if (!known) {
+            // Pictures never change (the id comes from the content): only a new one is sent.
+            tx.objectStore('images').put({ id, data });
+            note(tx, 'images', id, Date.now());
+        }
+        await tx.done;
+        if (!known)
+            this.changed();
     }
 
     async list() {
@@ -63,15 +116,17 @@ export class WorldRepository {
 
     /** Metadata and changed chunks are written in one transaction. */
     async save(meta, chunks = new Map()) {
-        const tx = this.db.transaction(['worlds', 'chunks'], 'readwrite');
+        const tx = this.db.transaction(['worlds', 'chunks', 'outbox'], 'readwrite');
         const store = tx.objectStore('chunks');
-        const writes = [tx.objectStore('worlds').put(meta)];
+        const at = Date.now();
+        const writes = [tx.objectStore('worlds').put(meta), note(tx, 'worlds', meta.id, at)];
         for (const [key, blocks] of chunks) {
             writes.push(blocks.length
                 ? store.put({ worldId: meta.id, key, blocks: blocks.map(toRow) })
-                : store.delete([meta.id, key]));
+                : store.delete([meta.id, key]), note(tx, 'chunks', chunkRid(meta.id, key), at));
         }
         await Promise.all([...writes, tx.done]);
+        this.changed();
     }
 
     async blocks(id) {
@@ -82,15 +137,20 @@ export class WorldRepository {
     async rename(id, name) {
         const meta = await this.get(id);
         if (meta)
-            await this.db.put('worlds', { ...meta, name, updatedAt: Date.now() });
+            await this.save({ ...meta, name, updatedAt: Date.now() });
     }
 
     async delete(id) {
-        const tx = this.db.transaction(['worlds', 'chunks'], 'readwrite');
+        const tx = this.db.transaction(['worlds', 'chunks', 'outbox'], 'readwrite');
+        const at = Date.now();
+        const keys = await tx.objectStore('chunks').getAllKeys(chunksOf(id));
         await Promise.all([
             tx.objectStore('worlds').delete(id),
+            note(tx, 'worlds', id, at),
             tx.objectStore('chunks').delete(chunksOf(id)),
+            ...keys.map(([worldId, key]) => note(tx, 'chunks', chunkRid(worldId, key), at)),
             tx.done,
         ]);
+        this.changed();
     }
 }

@@ -2,7 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const dir = 'public/assets/models/';
+const dir = 'public/models/';
 const catalog = JSON.parse(await readFile(`${dir}catalog.json`, 'utf8'));
 
 describe('model catalog', () => {

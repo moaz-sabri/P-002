@@ -60,7 +60,7 @@ function validExtra(def, extra, images) {
         rules.color = (v) => inRange(v, PALETTE.length);
     if (def.material === 'picture') {
         rules.image = (v) => typeof v === 'string'
-            && (BUILTIN_IMAGES.includes(v) || Object.hasOwn(images, v));
+            && (BUILTIN_IMAGES.includes(v) || images === null || Object.hasOwn(images, v));
     }
     if (def.shape === 'panel')
         rules.face = (v) => inRange(v, 6);
@@ -73,6 +73,10 @@ function validExtra(def, extra, images) {
         && Object.entries(rules).every(([name, valid]) => Object.hasOwn(given, name) && valid(given[name]));
 }
 
+/** Raster data URLs only: no SVG, no remote addresses. The id must be the picture's own. */
+export const validImage = (id, data) => typeof data === 'string' && data.length <= MAX_IMAGE_CHARS
+    && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) && imageId(data) === id;
+
 function parseImages(value) {
     if (typeof value !== 'object' || value === null || Array.isArray(value))
         throw new ImportError('notWorld');
@@ -80,16 +84,14 @@ function parseImages(value) {
     if (entries.length > MAX_IMAGES)
         throw new ImportError('tooLarge');
     for (const [id, data] of entries) {
-        // Raster data URLs only: no SVG, no remote addresses.
-        if (typeof data !== 'string' || data.length > MAX_IMAGE_CHARS
-            || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+=*$/.test(data) || imageId(data) !== id) {
+        if (!validImage(id, data))
             throw new ImportError('badBlock');
-        }
     }
     return value;
 }
 
-function isRow(row, images) {
+/** images = the file's pictures, or null when the pictures arrive separately (sync). */
+export function isRow(row, images) {
     if (!Array.isArray(row) || row.length < 5 || row.length > 6)
         return false;
     const [id, x, y, z, rotation, extra] = row;

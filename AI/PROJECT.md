@@ -1,10 +1,10 @@
 # P-002 — JoudCraft
 
 ## ما هو
-لعبة بناء إبداعي بمنظور الشخص الأول (Three.js)، محلية بالكامل: لا خادم، لا حسابات. العوالم في IndexedDB، وتصدير/استيراد JSON. PWA تعمل دون إنترنت.
+لعبة بناء إبداعي بمنظور الشخص الأول (Three.js)، Local-First: تعمل كاملة في المتصفح بلا حساب. العوالم في IndexedDB، وتصدير/استيراد JSON، وPWA دون إنترنت. دخول اختياري عبر TAM يزامن العوالم بين الأجهزة (الخادم PHP للدخول والمزامنة فقط).
 
 ## النوع
-`frontend` — راجع `foundation.json` (`build.rtl: false`: واجهة اللعب لا تنعكس).
+`full-stack` — راجع `foundation.json` (`build.rtl: false`: واجهة اللعب لا تنعكس).
 
 ## المجالات
 | المجال | الملفات |
@@ -16,6 +16,7 @@
 | صيغة الملف | `src/js/domain/world-format.js` |
 | التخزين | `src/js/repositories/world-repository.js` (IndexedDB `p002`) |
 | الجلسة والحفظ التلقائي | `src/js/services/{session,autosave}.js` |
+| الدخول والمزامنة | `src/js/ui/account.js`, `services/{sync,account}.js`, `domain/sync-records.js`؛ الخادم `app/` (`SyncService`, `PlanLimits`) |
 | الواجهة | `src/js/ui/*.js` |
 
 ## خاص بهذا المشروع
@@ -23,4 +24,6 @@
 - خطوة فيزياء ثابتة 60Hz. لا طيران.
 - الترجمة صريحة اللغة: `t(lang, key)` و `blockName(lang, block)`.
 - أي تغيير في صيغة الملف يرفع `formatVersion` مع ترقية للملفات الأقدم.
+- كل كتابة لـ `worlds/chunks/images` تمرّ من `world-repository.js` لأنها تسجّل `outbox` في المعاملة نفسها.
+- المجسّمات في `public/models/` (ليس `assets/`: البناء يمسح `assets/`).
 - الأداء: راجع `docs/PERFORMANCE.md` قبل تغيير الرسم.

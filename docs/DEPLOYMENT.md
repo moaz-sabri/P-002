@@ -1,29 +1,21 @@
-<!-- Managed by Foundation — identical in every frontend project. -->
+<!-- Managed by Foundation — identical in every full-stack project. -->
 # النشر — JoudCraft
 
-التطبيق بعد البناء ملفات ثابتة: لا قاعدة بيانات ولا خادم تطبيقات.
-
-## محلياً
+## Docker (التطوير)
 ```bash
-npm install
-npm run dev            # بناء + مراقبة + http://127.0.0.1:8002
+cp .env.example .env
+docker compose up -d       # http://127.0.0.1:8002 · phpMyAdmin http://127.0.0.1:9002
+docker compose logs -f app-002
+docker compose exec app-002 composer test
+docker compose down        # docker compose down -v يحذف القاعدة
 ```
+الخدمات: `app-002` (PHP-FPM، يشغّل `composer install` و`migrate` عند البدء)، `web-002` (nginx)، `mysql-002`، `phpmyadmin-002`، `node-002` (بناء ومراقبة الأصول).
 
-## Docker
+## استضافة PHP (الإنتاج)
 ```bash
-docker compose up -d               # node-002 يبني ويراقب، web-002 (nginx) يقدّم dist/
-docker compose logs -f
-docker compose down
+composer install --no-dev -o     # أو داخل حاوية app-002
+npm ci && npm run package        # ← release/joudcraft-<الوقت>.zip
 ```
+ارفع الزيب وفكّه، ثم اتبع `DEPLOY.txt` الموجود داخله (فيه أيضاً `deploy/nginx.conf`).
 
-## استضافة ثابتة
-للرفع كملف واحد: `npm run package` ← `release/joudcraft-<الوقت>.zip` (محتويات `dist/`).
-
-```bash
-npm ci && npm run check && npm test && npm run build
-```
-ارفع محتويات `dist/` إلى أي استضافة ثابتة (nginx، Apache، GitHub Pages، Cloudflare Pages)، ويعمل داخل مجلد فرعي.
-
-- **HTTPS** إلزامي للتثبيت والعمل دون إنترنت (خارج localhost).
-- `sw.js` و`index.html` و`manifest.webmanifest` بدون تخزين طويل؛ ملفات `assets/` تحمل `?v=` وتُخزَّن سنة.
-- إعداد nginx الجاهز مع ترويسات الأمان و CSP: `docker/nginx/default.conf`.
+**HTTPS** إلزامي للكوكيز الآمنة والتثبيت والعمل دون إنترنت.
