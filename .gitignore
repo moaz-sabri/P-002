@@ -1,6 +1,7 @@
 # Managed by Foundation — extra entries go in foundation.json "gitignore".
 node_modules/
 dist/
+release/
 .env
 _to_delete/
 .env.local
@@ -10,4 +11,14 @@ Thumbs.db
 .idea/
 .vscode/
 Claude outputs/
+vendor/
+public/assets/
+public/sw.js
+public/manifest.webmanifest
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/.htaccess
+storage/*/*
+!storage/*/.gitkeep
 tests/fixtures/perf-worlds/
+/private/

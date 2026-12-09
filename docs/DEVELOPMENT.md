@@ -6,7 +6,7 @@ npm install
 npm run dev        # بناء + مراقبة + http://127.0.0.1:8002
 npm run check      # معيار Foundation + الترجمات
 npm test           # eslint + node --test
-npm run build      # → dist/
+npm run build      # → public/ (assets, sw.js)
 ```
 Docker: `docker compose up -d` → http://127.0.0.1:8002
 
@@ -15,6 +15,7 @@ Docker: `docker compose up -d` → http://127.0.0.1:8002
 | الشيء | المكان |
 |---|---|
 | قطعة / خامة | `engine/blocks/registry.js`، والرسم في `engine/render/textures.js`، والاسم في `src/i18n` |
+| مجسّم GLB (شخصية / مجسّم) | ملف `.glb` في `public/models/<تصنيف>/` + سطر في `public/models/catalog.json` (`height` بالخلايا، يظهر بالمكتبة تلقائياً كقطعة `model_<id>`) |
 | زر لمس | `ui/touch-controls.js` + `BUTTON_GROUPS` في `engine/core/settings.js` |
 | أداء | `npm run perf:worlds` ثم استيراد `tests/fixtures/perf-worlds/*` |
 | نص واجهة | `src/i18n/*.json` (كل اللغات) ثم `t("key")` |
@@ -30,7 +31,7 @@ npm install
 npm run dev        # بناء + مراقبة + http://127.0.0.1:8002
 npm run check      # معيار Foundation + الترجمات
 npm test           # eslint + node --test (74 اختبار)
-npm run build      # → dist/
+npm run build      # → public/ (assets, sw.js)
 npm run perf:worlds  # عوالم كبيرة للأداء → tests/fixtures/perf-worlds/
 ```
 Docker: `docker compose up -d` → http://127.0.0.1:8002
@@ -40,7 +41,9 @@ Docker: `docker compose up -d` → http://127.0.0.1:8002
 - `engine/world`, `engine/physics`, `engine/building` بلا Three.js ولا DOM — تُختبر في `tests/`.
 - كل نص في `src/i18n/ar.json` و `en.json` (نفس المفاتيح)، ويُستدعى `t(lang, key)` من `src/js/i18n.js`.
 - الأنماط لا تنعكس مع العربية (أزرار اللعب بمكانها الفيزيائي): `foundation.json` → `build.rtl: false`.
-- الإعدادات في `localStorage['p002.settings']`، والعوالم في IndexedDB `p002`.
+- الإعدادات في `localStorage['p002.settings']`، والعوالم في IndexedDB `p002` (الإصدار 3: `worlds`, `chunks`, `images`, `outbox`, `sync`).
+- كل كتابة في `world-repository.js` تسجّل ملاحظة في `outbox` داخل **المعاملة نفسها**؛ لا تكتب في `worlds/chunks/images` من خارج المستودع.
+- الدخول والمزامنة اختياريان: `src/js/ui/account.js` + `services/{sync,account}.js`، والخادم في `app/`. سجّل المشروع في TAM: `php tam sso:app P-002 "JoudCraft" http://127.0.0.1:8002/auth/callback --rotate` ثم ضع `TAM_CLIENT_SECRET` في `.env`.
 - اختبار يدوي: قائمة `docs/TESTING.md`.
 
 ### الاختبار الكامل

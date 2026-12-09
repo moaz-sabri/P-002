@@ -18,7 +18,8 @@ import { readImage } from './ui/read-image.js';
 import { createGamepad } from './engine/player/gamepad.js';
 import { createPadFocus } from './ui/pad-focus.js';
 import { createView } from './engine/render/scene.js';
-import { renderThumbnails } from './engine/render/thumbnails.js';
+import { preloadModels } from './engine/render/model-loader.js';
+import { renderModelThumbnails, renderThumbnails } from './engine/render/thumbnails.js';
 import { createWorldView } from './engine/render/world-view.js';
 import { createHotbar } from './ui/hotbar.js';
 import { t } from './i18n.js';
@@ -34,6 +35,7 @@ import { createCarView } from './engine/render/car-view.js';
 import { overlaps } from './engine/physics/aabb.js';
 import { CAR, carBlocked, carBoxes, createCar, stepCar } from './engine/vehicle/car.js';
 import { WorldRepository } from './repositories/world-repository.js';
+import { createAccount } from './ui/account.js';
 import { WorldSession } from './services/session.js';
 
 // Light / dark / auto like every Foundation project (menus and HUD; the 3D sky is the scene's own).
@@ -141,6 +143,11 @@ async function boot() {
     const ghost = createGhost(view.scene);
     const effects = createEffects(view.scene);
     const images = renderThumbnails();
+    // Models are bigger files: the game starts without them and they appear once loaded.
+    preloadModels().then(() => {
+        renderModelThumbnails(images);
+        worldView.refresh();
+    });
     welcome.setBlocks(['cube_brick', 'cube_wood', 'cube_glass', 'stair_stone', 'cube_stone'].map((id) => images.get(id)));
     const body = createBody(0, 0, 0);
 
@@ -409,7 +416,8 @@ async function boot() {
         saveSettings(settings);
         showSaveState();
     };
-    const panel = createSettingsPanel(element('#settings'), settings, applySettings, () => (settingsFrom === 'playing' ? play() : show('menu')));
+    let accountView = null;
+    const panel = createSettingsPanel(element('#settings'), settings, applySettings, () => (settingsFrom === 'playing' ? play() : show('menu')), (card) => accountView?.render(card));
     applySettings();
     coarse.addEventListener('change', applySettings);
 
@@ -518,6 +526,13 @@ async function boot() {
         }, showSaveState);
         await session.loadImages();
         await session.openLast();
+        // Optional sign-in and sync: the game is fully usable without it.
+        accountView = createAccount(repo, {
+            lang: () => settings.lang,
+            beforeLeave: () => session.autosave.flush(),
+            // A failed sign-in or sync is explained in Settings.
+            onNotice: () => screen === 'menu' && show('settings'),
+        });
         void navigator.storage?.persist?.();
     }
     catch (error) {

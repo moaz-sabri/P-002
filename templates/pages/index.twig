@@ -1,0 +1,15 @@
+{% extends 'layouts/base.twig' %}
+{# The game shell: the client draws everything; worlds live on the device (and sync when signed in). #}
+{% block body %}
+  <canvas id="game"></canvas>
+  <div id="hud" hidden><div id="crosshair"></div><div id="controls"></div><div id="save" role="status"></div></div>
+  <div id="hotbar"></div>
+  <div id="library" hidden></div>
+  <div id="settings" hidden></div>
+  <div id="worlds" hidden></div>
+  <div id="rotate"><span aria-hidden="true">⟳</span><p></p></div>
+  <div id="stats"></div>
+  <div id="menu"></div>
+  <div id="welcome"></div>
+  <script type="module" src="{{ asset('assets/app.js') }}"></script>
+{% endblock %}
