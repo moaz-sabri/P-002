@@ -2,8 +2,8 @@
 // createAccount() runs at boot; render() fills the card in Settings (nothing is shown where sign-in is off).
 import { t } from '../i18n.js';
 import { SYNCED, cleanRecord, syncId } from '../domain/sync-records.js';
-import { createSync } from '../services/sync.js';
-import * as account from '../services/account.js';
+import { createSync } from '../foundation/sync.js';
+import * as account from '../foundation/account.js';
 
 const SYNC_DELAY = 3000;
 const SYNC_EVERY = 60000;

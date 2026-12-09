@@ -6,7 +6,7 @@ import { chunkRid, parseChunkRid } from '../domain/sync-records.js';
 const chunksOf = (worldId) => IDBKeyRange.bound([worldId, ''], [worldId, '￿']);
 
 /** Every change of a synced store is noted in "outbox" inside the same transaction, so it is never lost
- *  (also offline and before any sign-in); services/sync.js sends the notes when there is an account. */
+ *  (also offline and before any sign-in); foundation/sync.js sends the notes when there is an account. */
 const note = (tx, store, rid, at) => tx.objectStore('outbox').put({ id: `${store}/${rid}`, store, rid, at });
 
 export class WorldRepository {
@@ -26,7 +26,7 @@ export class WorldRepository {
             listener();
     }
 
-    /** The raw storage for services/sync.js: remote changes are applied without being noted as local edits. */
+    /** The raw storage for foundation/sync.js: remote changes are applied without being noted as local edits. */
     storage() {
         const { db } = this;
         return {

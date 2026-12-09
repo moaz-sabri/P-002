@@ -1,5 +1,5 @@
 {
-  "standard": "2.3.0",
+  "standard": "2.4.0",
   "id": "002",
   "name": "joudcraft",
   "title": "JoudCraft",
@@ -54,5 +54,8 @@
   ],
   "docker": {
     "redis": false
-  }
+  },
+  "modules": [
+    "tam-sync"
+  ]
 }

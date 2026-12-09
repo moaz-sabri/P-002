@@ -16,7 +16,7 @@
 | صيغة الملف | `src/js/domain/world-format.js` |
 | التخزين | `src/js/repositories/world-repository.js` (IndexedDB `p002`) |
 | الجلسة والحفظ التلقائي | `src/js/services/{session,autosave}.js` |
-| الدخول والمزامنة | `src/js/ui/account.js`, `services/{sync,account}.js`, `domain/sync-records.js`؛ الخادم `app/` (`SyncService`, `PlanLimits`) |
+| الدخول والمزامنة | `src/js/ui/account.js`, `domain/sync-records.js`؛ الباقي من وحدة Foundation `tam-sync` (`foundation/{sync,account}.js` وملفات الخادم). ملك المشروع: `app/Config/sync.php` (المخازن وحدودها ومعرّف الكتلة) و`PlanLimits` |
 | الواجهة | `src/js/ui/*.js` |
 
 ## خاص بهذا المشروع

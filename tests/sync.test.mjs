@@ -5,7 +5,7 @@ import { openDB } from 'idb';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { WorldRepository } from '../src/js/repositories/world-repository.js';
-import { createSync } from '../src/js/services/sync.js';
+import { createSync } from '../src/js/foundation/sync.js';
 import { SYNCED, chunkRid, cleanRecord, parseChunkRid, syncId } from '../src/js/domain/sync-records.js';
 import { imageId } from '../src/js/domain/world-format.js';
 
