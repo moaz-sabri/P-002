@@ -35,6 +35,7 @@ import { createCarView } from './engine/render/car-view.js';
 import { overlaps } from './engine/physics/aabb.js';
 import { CAR, carBlocked, carBoxes, createCar, stepCar } from './engine/vehicle/car.js';
 import { WorldRepository } from './repositories/world-repository.js';
+import { createAccount } from './ui/account.js';
 import { WorldSession } from './services/session.js';
 
 // Light / dark / auto like every Foundation project (menus and HUD; the 3D sky is the scene's own).
@@ -415,7 +416,8 @@ async function boot() {
         saveSettings(settings);
         showSaveState();
     };
-    const panel = createSettingsPanel(element('#settings'), settings, applySettings, () => (settingsFrom === 'playing' ? play() : show('menu')));
+    let accountView = null;
+    const panel = createSettingsPanel(element('#settings'), settings, applySettings, () => (settingsFrom === 'playing' ? play() : show('menu')), (card) => accountView?.render(card));
     applySettings();
     coarse.addEventListener('change', applySettings);
 
@@ -524,6 +526,13 @@ async function boot() {
         }, showSaveState);
         await session.loadImages();
         await session.openLast();
+        // Optional sign-in and sync: the game is fully usable without it.
+        accountView = createAccount(repo, {
+            lang: () => settings.lang,
+            beforeLeave: () => session.autosave.flush(),
+            // A failed sign-in or sync is explained in Settings.
+            onNotice: () => screen === 'menu' && show('settings'),
+        });
         void navigator.storage?.persist?.();
     }
     catch (error) {

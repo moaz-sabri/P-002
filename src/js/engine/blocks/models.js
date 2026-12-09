@@ -1,6 +1,6 @@
-import catalog from '../../../../public/assets/models/catalog.json' with { type: 'json' };
+import catalog from '../../../../public/models/catalog.json' with { type: 'json' };
 
-/** Models listed in public/assets/models/catalog.json; each one becomes a `model_<id>` block. */
+/** Models listed in public/models/catalog.json; each one becomes a `model_<id>` block. */
 export const MODELS = catalog.models;
 export const MODEL_CATEGORIES = catalog.categories.map((c) => c.id);
 
