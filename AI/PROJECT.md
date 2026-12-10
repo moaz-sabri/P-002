@@ -1,7 +1,7 @@
 # P-002 — JoudCraft
 
 ## ما هو
-لعبة بناء إبداعي بمنظور الشخص الأول (Three.js)، Local-First: تعمل كاملة في المتصفح بلا حساب. العوالم في IndexedDB، وتصدير/استيراد JSON، وPWA دون إنترنت. دخول اختياري عبر TAM يزامن العوالم بين الأجهزة (الخادم PHP للدخول والمزامنة فقط).
+لعبة بناء إبداعي بمنظور الشخص الأول (Three.js)، Local-First: تعمل كاملة في المتصفح بلا حساب. العوالم في IndexedDB، وتصدير/استيراد JSON، وPWA دون إنترنت. دخول اختياري عبر MS يزامن العوالم بين الأجهزة (الخادم PHP للدخول والمزامنة فقط).
 
 ## النوع
 `full-stack` — راجع `foundation.json` (`build.rtl: false`: واجهة اللعب لا تنعكس).
@@ -16,7 +16,7 @@
 | صيغة الملف | `src/js/domain/world-format.js` |
 | التخزين | `src/js/repositories/world-repository.js` (IndexedDB `p002`) |
 | الجلسة والحفظ التلقائي | `src/js/services/{session,autosave}.js` |
-| الدخول والمزامنة | `src/js/ui/account.js`, `domain/sync-records.js`؛ الباقي من وحدة Foundation `tam-sync` (`foundation/{sync,account}.js` وملفات الخادم). ملك المشروع: `app/Config/sync.php` (المخازن وحدودها ومعرّف الكتلة) و`PlanLimits` |
+| الدخول والمزامنة | `src/js/ui/account.js`, `domain/sync-records.js`؛ الباقي من وحدة Foundation `ms-sync` (`foundation/{sync,account}.js` وملفات الخادم). ملك المشروع: `app/Config/sync.php` (المخازن وحدودها ومعرّف الكتلة) و`PlanLimits` |
 | الواجهة | `src/js/ui/*.js` |
 
 ## خاص بهذا المشروع

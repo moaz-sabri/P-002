@@ -1,4 +1,4 @@
-// The optional account: sign-in through TAM, then sync between devices. The game never waits for it.
+// The optional account: sign-in through MS, then sync between devices. The game never waits for it.
 // createAccount() runs at boot; render() fills the card in Settings (nothing is shown where sign-in is off).
 import { t } from '../i18n.js';
 import { SYNCED, cleanRecord, syncId } from '../domain/sync-records.js';
@@ -126,7 +126,7 @@ export function createAccount(repo, { lang, beforeLeave, onNotice }) {
 
     return {
         ready,
-        /** Fills the Settings card. Names come from TAM: they are set as text, never as HTML. */
+        /** Fills the Settings card. Names come from MS: they are set as text, never as HTML. */
         render(root) {
             const draw = () => {
                 root.replaceChildren();

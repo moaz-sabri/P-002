@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Synced stores for the tam-sync module (Foundation), as in src/js/domain/sync-records.js SYNCED.
+// Synced stores for the ms-sync module (Foundation), as in src/js/domain/sync-records.js SYNCED.
 // worlds = the list entry · chunks = 16³ blocks of a world · images = the player's pictures (a data URL up to 2 MB).
 // Game settings stay on the device.
 return [

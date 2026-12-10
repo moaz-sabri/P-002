@@ -43,7 +43,7 @@ Docker: `docker compose up -d` → http://127.0.0.1:8002
 - الأنماط لا تنعكس مع العربية (أزرار اللعب بمكانها الفيزيائي): `foundation.json` → `build.rtl: false`.
 - الإعدادات في `localStorage['p002.settings']`، والعوالم في IndexedDB `p002` (الإصدار 3: `worlds`, `chunks`, `images`, `outbox`, `sync`).
 - كل كتابة في `world-repository.js` تسجّل ملاحظة في `outbox` داخل **المعاملة نفسها**؛ لا تكتب في `worlds/chunks/images` من خارج المستودع.
-- الدخول والمزامنة اختياريان: `src/js/ui/account.js` + `services/{sync,account}.js`، والخادم في `app/`. سجّل المشروع في TAM: `php tam sso:app P-002 "JoudCraft" http://127.0.0.1:8002/auth/callback --rotate` ثم ضع `TAM_CLIENT_SECRET` في `.env`.
+- الدخول والمزامنة اختياريان: `src/js/ui/account.js` + `services/{sync,account}.js`، والخادم في `app/`. سجّل المشروع في MS: `php ms sso:app P-002 "JoudCraft" http://127.0.0.1:8002/auth/callback --rotate` ثم ضع `MS_CLIENT_SECRET` في `.env`.
 - اختبار يدوي: قائمة `docs/TESTING.md`.
 
 ### الاختبار الكامل
