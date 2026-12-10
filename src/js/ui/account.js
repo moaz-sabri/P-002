@@ -66,7 +66,8 @@ export function createAccount(repo, { lang, beforeLeave, onNotice }) {
             account.login();
         },
         async logout() {
-            await sync.sync().catch(() => { });
+            // A failed last sync is not fatal: pending() below still warns about unsent changes.
+            await sync.sync().catch((error) => console.warn("[sync] final sync before logout failed", error));
             const pending = await sync.pending();
             if (pending && !confirm(t(lang(), 'account.logoutPending', pending)))
                 return;
