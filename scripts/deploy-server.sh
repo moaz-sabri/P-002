@@ -7,6 +7,9 @@
 # and nothing else: .env, storage/, public/uploads and files the package does not have are never moved.
 # Replaced code and database dumps go to ~/.deploy/<site>/ of the site's owner, outside every web root.
 # An existing database is never changed: db:install runs only when the database has no tables.
+#
+# Findings about the site (.env, database, web root, MS, health) are warnings and never stop a deploy.
+# Only what makes putting the files in place impossible does; a half-finished replacement is undone.
 set -euo pipefail
 
 KEEP_BACKUPS=5
@@ -16,11 +19,11 @@ CODE=(app bin database private templates vendor src/i18n release.json composer.j
 ok() { echo "✓ $*"; }
 fact() { echo "::notice title=Server::$*"; }
 warn() { echo "::warning title=Server::$*"; }
-problem() { echo "::error title=Server::$*"; problems=$((problems + 1)); }
 fail() { echo "::error title=Server::$*"; exit 1; }
 
 # Same reading rules as app/Core/Env.php; the last line of a key wins.
 env_value() {
+    [ -r "$site/.env" ] || return 0
     sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$site/.env" | tail -n 1 | tr -d '\r' \
         | sed -e 's/[[:space:]]*$//' -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/"
 }
@@ -40,12 +43,13 @@ site_url() {
 check_exposed() {
     local file url tmp code
     url="$(site_url)"
+    case "$url" in https://*) ;; *) return 0 ;; esac
     tmp="$(mktemp)"
     for file in .env composer.json README.md public/index.php app/bootstrap.php; do
         [ -s "$site/$file" ] || continue
         code="$(curl -s --max-time 20 -o "$tmp" -w '%{http_code}' "$url/$file" </dev/null)" || continue
         if [ "$code" = 200 ] && cmp -s "$tmp" "$site/$file"; then
-            problem "$file can be downloaded from the web: the web root must be the public folder of the site"
+            warn "anyone can download $file from the web. Fix: set the web root of the site to its public folder"
         fi
     done
     rm -f "$tmp"
@@ -57,19 +61,19 @@ check_sso() {
     for name in MS_URL MS_CLIENT_ID MS_CLIENT_SECRET MS_REDIRECT_URI; do
         [ -n "$(env_value "$name")" ] || missing="$missing $name"
     done
-    if [ -n "$missing" ]; then problem ".env: sign-in through MS needs$missing"; return; fi
-    case "$(env_value MS_URL)" in https://*) ;; *) problem ".env: MS_URL must be the public https address of MS"; return ;; esac
-    case "$(env_value MS_INTERNAL_URL)" in *host.docker.internal*|*localhost*) problem ".env: MS_INTERNAL_URL is the Docker address; leave it empty"; return ;; esac
+    if [ -n "$missing" ]; then warn ".env: sign-in through MS needs$missing"; return; fi
+    case "$(env_value MS_URL)" in https://*) ;; *) warn ".env: MS_URL must be the public https address of MS"; return ;; esac
+    case "$(env_value MS_INTERNAL_URL)" in *host.docker.internal*|*localhost*) warn ".env: MS_INTERNAL_URL is the Docker address; leave it empty"; return ;; esac
     back="$(site_url)/auth/callback"
-    [ "$(env_value MS_REDIRECT_URI)" = "$back" ] || { problem ".env: MS_REDIRECT_URI must be APP_URL followed by /auth/callback"; return; }
+    [ "$(env_value MS_REDIRECT_URI)" = "$back" ] || { warn ".env: MS_REDIRECT_URI must be APP_URL followed by /auth/callback"; return; }
 
     base="$(env_value MS_URL)"
     code="$(curl -s --max-time 20 -o /dev/null -w '%{http_code}' -G "${base%/}/sso/authorize" --data-urlencode "client_id=$(env_value MS_CLIENT_ID)" \
         --data-urlencode "redirect_uri=$back" --data-urlencode "state=deploy-check" </dev/null)" || true
     case "$code" in
         200) ;;
-        400) problem "MS does not know this MS_CLIENT_ID with this MS_REDIRECT_URI: register the project there (sso:app)"; return ;;
-        *) problem "MS sign-in page answered $code"; return ;;
+        400) warn "MS does not know this MS_CLIENT_ID with this MS_REDIRECT_URI: register the project there (sso:app)"; return ;;
+        *) warn "MS sign-in page answered $code"; return ;;
     esac
     base="$(env_value MS_INTERNAL_URL)"; [ -n "$base" ] || base="$(env_value MS_URL)"
     # The secret goes through stdin, not the command line. The token is not a real one: only the client is tested.
@@ -78,44 +82,45 @@ check_sso() {
         echo http_build_query(["client_id" => getenv("DEPLOY_ID"), "client_secret" => getenv("DEPLOY_SECRET"), "refresh_token" => "deploy-check"]);' </dev/null \
         | curl -s --max-time 20 -H 'Accept: application/json' --data-binary @- "${base%/}/sso/verify")" || true
     case "$answer" in
-        *invalid_client*) problem "MS refuses MS_CLIENT_SECRET: issue a new one (sso:app P-00N --rotate) and put it in .env" ;;
+        *invalid_client*) warn "MS refuses MS_CLIENT_SECRET: issue a new one (sso:app P-00N --rotate) and put it in .env" ;;
         *'"active":false'*) fact "sign-in through MS is ready" ;;
-        *) problem "MS gave no usable answer to /sso/verify" ;;
+        *) warn "MS gave no usable answer to /sso/verify" ;;
     esac
 }
 
 check_server() {
     local bin ext tables code
-    problems=0
 
-    for bin in tar gzip curl flock cmp "$php"; do command -v "$bin" >/dev/null || problem "command not found: $bin"; done
+    [ -d "$site" ] || fail "DEPLOY_PATH does not exist on the server"
+    [ -w "$site" ] || fail "DEPLOY_PATH is not writable for VPS_USER"
+    for bin in tar gzip flock; do command -v "$bin" >/dev/null || fail "command not found: $bin"; done
+    # First: the one that matters most.
+    check_exposed
+    for bin in curl cmp "$php"; do command -v "$bin" >/dev/null || warn "command not found: $bin"; done
     if command -v "$php" >/dev/null; then
         fact "PHP $("$php" -r 'echo PHP_VERSION;' </dev/null)"
-        "$php" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' </dev/null || problem "PHP 8.2 or newer is needed (variable VPS_PHP_BIN picks another binary)"
+        "$php" -r 'exit(PHP_VERSION_ID >= 80200 ? 0 : 1);' </dev/null || warn "PHP 8.2 or newer is needed (variable VPS_PHP_BIN picks another binary)"
         for ext in pdo_mysql mbstring gd fileinfo; do
-            "$php" -r 'exit(extension_loaded($argv[1]) ? 0 : 1);' "$ext" </dev/null || problem "PHP extension missing: $ext"
+            "$php" -r 'exit(extension_loaded($argv[1]) ? 0 : 1);' "$ext" </dev/null || warn "PHP extension missing: $ext"
         done
     fi
     command -v mysqldump >/dev/null || warn "mysqldump not found: no database backup before a deploy"
 
-    [ -d "$site" ] || fail "DEPLOY_PATH does not exist on the server"
-    [ -w "$site" ] || problem "DEPLOY_PATH is not writable for the SSH user"
-    [ -d "$home" ] && [ -w "$home" ] || problem "the home folder of the site's owner is not writable (backups go there)"
-    case "$home/" in "$site"/*) problem "the home folder is inside DEPLOY_PATH: backups would be in the site" ;; esac
-    if [ ! -f "$site/.env" ]; then fail "no .env in DEPLOY_PATH: it must be the folder that holds .env, app/ and public/"; fi
-    [ -r "$site/.env" ] || fail ".env cannot be read by the SSH user"
+    [ -d "$home" ] && [ -w "$home" ] || warn "the home folder of the site's owner is not writable (backups go there)"
+    case "$home/" in "$site"/*) warn "the home folder is inside DEPLOY_PATH: backups would be in the site" ;; esac
     for bin in "${CODE[@]}" public; do
         if [ -e "$site/$bin" ] && [ ! -O "$site/$bin" ] && [ "$(id -u)" != 0 ]; then
-            problem "$bin belongs to another user: VPS_USER must be the owner of the site"; break
+            warn "$bin belongs to another user: VPS_USER must be the owner of the site"; break
         fi
     done
 
-    [ "$(env_value APP_ENV)" = production ] || problem ".env: APP_ENV must be production"
-    [ "$(env_value APP_DEBUG)" != true ] || problem ".env: APP_DEBUG must be false"
-    case "$(env_value APP_KEY)" in ""|change-me*) problem ".env: APP_KEY must be a long random string" ;; esac
-    case "$(env_value REDIS_HOST)" in redis-[0-9]*) problem ".env: REDIS_HOST is the Docker name; leave it empty without Redis" ;; esac
+    if [ ! -r "$site/.env" ]; then warn "no readable .env in DEPLOY_PATH: the site cannot work without it"; return; fi
+    [ "$(env_value APP_ENV)" = production ] || warn ".env: APP_ENV must be production"
+    [ "$(env_value APP_DEBUG)" != true ] || warn ".env: APP_DEBUG must be false"
+    case "$(env_value APP_KEY)" in ""|change-me*) warn ".env: APP_KEY must be a long random string" ;; esac
+    case "$(env_value REDIS_HOST)" in redis-[0-9]*) warn ".env: REDIS_HOST is the Docker name; leave it empty without Redis" ;; esac
     if [ "$(env_value DB_DRIVER)" != sqlite ]; then
-        case "$(env_value DB_HOST)" in ""|mysql-[0-9]*) problem ".env: DB_HOST is the Docker name; use 127.0.0.1 or the database server" ;; esac
+        case "$(env_value DB_HOST)" in ""|mysql-[0-9]*) warn ".env: DB_HOST is the Docker name; use 127.0.0.1 or the database server" ;; esac
         # shellcheck disable=SC2016 # PHP variables
         if tables="$(DEPLOY_DB="$(env_value DB_NAME)" DEPLOY_HOST="$(env_value DB_HOST)" DEPLOY_PORT="$(env_value DB_PORT)" \
             DEPLOY_USER="$(env_value DB_USER)" DEPLOY_PASS="$(env_value DB_PASSWORD)" "$php" -r '
@@ -125,22 +130,20 @@ check_server() {
             } catch (Throwable $e) { echo "error " . $e->getCode(); exit(1); }' </dev/null 2>/dev/null)"; then
             fact "database: $tables table(s)"
         else
-            problem "the database in .env cannot be opened ($tables)"
+            warn "the database in .env cannot be opened ($tables)"
         fi
     fi
     case "$(env_value APP_URL)" in
-        https://example.com*|"") problem ".env: APP_URL must be the address of the site" ;;
+        https://example.com*|"") warn ".env: APP_URL must be the address of the site" ;;
         https://*)
             code="$(curl -sL --max-redirs 5 --max-time 20 -o /dev/null -w '%{http_code}' "$(site_url)/" </dev/null)" || true
             fact "the site answers $code now"
-            check_exposed
             if [ "$sso" = yes ]; then check_sso; fi ;;
-        *) problem ".env: APP_URL must start with https://" ;;
+        *) warn ".env: APP_URL must start with https://" ;;
     esac
     if [ -f "$site/public/assets/version.json" ]; then fact "an installed site was found; a deploy updates it in place"
-    else fact "no installed site in DEPLOY_PATH yet"; fi
-    [ "$problems" -eq 0 ] || fail "$problems problem(s) on the server; nothing was changed"
-    ok "server is ready"
+    else fact "no installed site in DEPLOY_PATH yet; the first deploy installs it"; fi
+    ok "server checked"
 }
 
 backup_database() {
@@ -153,7 +156,7 @@ backup_database() {
     (umask 077; printf '[client]\nhost="%s"\nport=%s\nuser="%s"\npassword="%s"\n' \
         "$(env_value DB_HOST)" "${port:-3306}" "$(env_value DB_USER)" "$password" > "$cnf")
     (umask 077; mysqldump --defaults-extra-file="$cnf" --single-transaction --no-tablespaces "$(env_value DB_NAME)" </dev/null | gzip > "$backup/database.sql.gz") \
-        || fail "database backup failed; the site was not changed"
+        || { rm -f "$cnf" "$backup/database.sql.gz"; warn "the database backup failed"; return; }
     rm -f "$cnf"
     ok "database backup made"
 }
@@ -186,18 +189,19 @@ echo implode(', ', $missing);
 exit($missing ? 1 : 0);
 PHP
     local out
-    out="$(run_php "$stage/.columns.php")" || fail "the database does not have every column the new version needs: ${out:-the check itself failed}. The site was not changed. Add them by hand; never run db:install --fresh here, it deletes all data"
+    out="$(run_php "$stage/.columns.php")" || warn "columns missing in the database: ${out:-could not be checked}. Add them by hand (never db:install --fresh, it deletes all data)"
     rm -f "$stage/.columns.php"
 }
 
 prepare_database() {
+    [ -r "$site/.env" ] || return 0
     if run_php "$stage/bin/console" db:status; then
         check_columns
         backup_database
     elif run_php "$stage/bin/console" db:install; then
         ok "empty database: tables created"
     else
-        fail "the database cannot be reached, or it has other tables than database/schema.sql. The site was not changed. Never run db:install --fresh here, it deletes all data"
+        warn "the database was left as it is: it cannot be opened, or tables are missing. Check DB_* in .env"
     fi
 }
 
@@ -249,26 +253,28 @@ refresh() {
 
 release_of() { sed -n 's/.*"release": *"\([A-Za-z0-9-]*\)".*/\1/p' | head -n 1; }
 
-# The site answers through its public address, from the code that was just put in place.
-site_works() {
-    local url try want got expected="" actual
+# Does the site answer through its public address with the code that was just put in place? Only ever a warning.
+report_site() {
+    local url try want got code="" expected="" actual="" why=""
     url="$(site_url)"
+    case "$url" in https://*) ;; *) warn "the site was not checked: APP_URL in .env is not an https address"; return 0 ;; esac
     want="$(cat "$site/public/assets/version.json" 2>/dev/null || true)"
     # Code from before release.json has no release to compare.
     if [ -f "$site/release.json" ]; then expected="$(release_of < "$site/release.json")"; fi
     for try in 1 2 3 4 5; do
         [ "$try" = 1 ] || sleep 3
-        got="$(curl -fsS --max-time 20 "$url/assets/version.json?t=$release-$try" </dev/null)" || continue
-        [ "$got" = "$want" ] || { echo "the web server serves other files than DEPLOY_PATH/public"; continue; }
+        code="$(curl -sL --max-redirs 5 --max-time 20 -o /dev/null -w '%{http_code}' "$url/" </dev/null)" || true
+        got="$(curl -fsS --max-time 20 "$url/assets/version.json?t=$release-$try" </dev/null 2>/dev/null)" || got=""
+        if [ "$got" != "$want" ]; then why="the web shows other files than DEPLOY_PATH/public. Fix: set the web root of the site to its public folder"; continue; fi
         if [ -n "$expected" ]; then
-            actual="$(curl -fsS --max-time 20 -H 'Cache-Control: no-cache' "$url/api/health?t=$release-$try" </dev/null | release_of)" || actual=""
-            if [ "$actual" != "$expected" ]; then echo "/api/health: expected release $expected, got ${actual:-none}"; continue; fi
+            actual="$(curl -sS --max-time 20 -H 'Cache-Control: no-cache' "$url/api/health?t=$release-$try" </dev/null 2>/dev/null | release_of)" || actual=""
+            if [ "$actual" != "$expected" ]; then why="/api/health shows release ${actual:-none}, expected $expected"; continue; fi
         fi
-        curl -fsSL --max-redirs 5 --max-time 20 -o /dev/null "$url/" </dev/null || continue
-        ok "the site answers${expected:+ with release $expected}"
+        if [ "$code" != 200 ]; then why="check .env and storage/logs"; continue; fi
+        fact "the site works${expected:+ with release $expected}"
         return 0
     done
-    return 1
+    warn "the files are in place but the site is not right yet (answers ${code:-nothing}): $why"
 }
 
 backups() { find "$state/backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | LC_ALL=C sort -r; }
@@ -302,7 +308,6 @@ deploy() {
     mkdir -p "$stage" "$backup/code"
     tar -xzf "$package" -C "$stage" --no-same-owner
     [ -f "$stage/public/index.php" ] && [ -f "$stage/vendor/autoload.php" ] && [ -f "$stage/public/assets/version.json" ] || fail "the package is incomplete"
-    [ "$sso" = no ] || [ -f "$stage/private/ms-connect/src/MsClient.php" ] || fail "the package has no MS-Connect"
     # The new code is tried with the real .env and storage before it replaces anything.
     for dir in cache logs db uploads; do mkdir -p "$site/storage/$dir"; done
     mkdir -p "$site/public/uploads"
@@ -311,7 +316,7 @@ deploy() {
     done
     rm -rf "$stage/storage"
     ln -s "$site/storage" "$stage/storage"
-    ln -s "$site/.env" "$stage/.env"
+    if [ -e "$site/.env" ]; then ln -s "$site/.env" "$stage/.env"; fi
     if [ "$(id -u)" = 0 ]; then
         chown -Rh "$owner:" "$state"
         chown "$owner:" "$site/storage" "$site"/storage/{cache,logs,db,uploads} "$site/public" "$site/public/uploads"
@@ -322,17 +327,9 @@ deploy() {
 
     keep=1
     swap_in
-    if ! site_works; then
-        if [ -s "$backup/code/public/index.php" ]; then
-            restore "$backup"
-            keep=0
-            if site_works; then fail "the site did not answer with the new version; the old version is back and answers"; fi
-            fail "the site did not answer with the new version; the old code is back but the site still does not answer"
-        fi
-        fail "first install is in place but the site does not answer: check DNS, HTTPS and that the web root is DEPLOY_PATH/public, then deploy again"
-    fi
+    report_site
     backups | tail -n +$((KEEP_BACKUPS + 1)) | while IFS= read -r old; do rm -rf "${state:?}/backups/$old"; done
-    fact "deployed: release $marker, number $number"
+    fact "files uploaded: release $marker, number $number"
 }
 
 rollback() {
@@ -345,7 +342,7 @@ rollback() {
     # Its database dump stays; the code has moved back into the site.
     if [ -f "$backup/database.sql.gz" ]; then mv "$backup/database.sql.gz" "$state/database-$last.sql.gz"; fi
     rm -rf "$backup"
-    site_works || fail "the earlier version is back but the site does not answer"
+    report_site
     fact "back on the version before $last (the database was not changed)"
 }
 
