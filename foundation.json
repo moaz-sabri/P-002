@@ -1,5 +1,5 @@
 {
-  "standard": "2.7.0",
+  "standard": "2.8.0",
   "id": "002",
   "name": "joudcraft",
   "title": "JoudCraft",
@@ -54,6 +54,10 @@
   ],
   "docker": {
     "redis": false
+  },
+  "deploy": {
+    "github": true,
+    "auto": true
   },
   "modules": [
     "ms-sync"

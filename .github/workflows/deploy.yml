@@ -1,0 +1,129 @@
+# Managed by Foundation (kit/deploy) — do not edit in the project. Turned on by foundation.json "deploy": { "github": true }.
+# By hand: Actions → Deploy → Run workflow.
+# By itself ("auto": true): after CI passes for a push to the default branch, the tested commit is deployed.
+#   Off: repository variable AUTO_DEPLOY = false. One commit: [skip deploy] in its message.
+#   check     connects and verifies the server; changes nothing
+#   deploy    tests, builds, replaces the code in DEPLOY_PATH, and puts the old code back if the site does not answer
+#   rollback  puts back the code from before the last deploy
+# DEPLOY_PATH is the folder of the site: it holds .env, and public/ in it is the web root.
+# Secrets: VPS_HOST, VPS_PORT, VPS_USER, VPS_SSH_KEY, VPS_KNOWN_HOSTS, DEPLOY_PATH.
+#   MS_CONNECT_KEY: private half of a read-only deploy key of the MS-Connect repository.
+# Optional variables: VPS_PHP_BIN (default php), VPS_PHP_FPM_SERVICE (reloaded with sudo -n). See docs/DEPLOYMENT.md.
+name: Deploy
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [check, deploy, rollback]
+        default: check
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [master, main]
+
+permissions:
+  contents: read
+
+jobs:
+  # No secrets here: third-party actions and packages never run next to the SSH key.
+  build:
+    # event == 'push': CI of a pull request, also one from a fork with a branch named master, never deploys.
+    if: >-
+      inputs.action == 'deploy' ||
+      (github.event_name == 'workflow_run' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == github.event.repository.default_branch &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      !contains(github.event.workflow_run.head_commit.message, '[skip deploy]') &&
+      vars.AUTO_DEPLOY != 'false')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+          cache: npm
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql, pdo_sqlite, mbstring, gd
+          coverage: none
+      - run: npm ci
+      - run: composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+      - run: npm run check
+      - run: npm test
+      - run: composer test
+      - run: npm run build
+      - run: npm run package
+      - name: Pack the release
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/site"
+          unzip -q release/*.zip -d "$RUNNER_TEMP/site"
+          tar -czf "$RUNNER_TEMP/release.tar.gz" -C "$RUNNER_TEMP/site" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: release
+          path: ${{ runner.temp }}/release.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+  server:
+    needs: build
+    if: >-
+      !cancelled() && (needs.build.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && inputs.action != 'deploy'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # One at a time. On the job, not the workflow: a run that deploys nothing must not push a waiting deploy out.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      ACTION: ${{ inputs.action || 'deploy' }}
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          persist-credentials: false
+      # A slow run must not put an older commit over a newer one.
+      - name: Is this still the newest commit?
+        id: newest
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          tip="$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .sha)"
+          if [ "$tip" != "$DEPLOY_SHA" ]; then
+            echo "::notice::not deployed: $BRANCH has a newer commit"
+            echo "stale=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: env.ACTION == 'deploy' && steps.newest.outputs.stale != 'true'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: release
+          path: ${{ runner.temp }}
+      - name: Run on the server
+        if: steps.newest.outputs.stale != 'true'
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          # Fetched here and sent straight to the server: never in the build or its artifact, which anyone can download.
+          MS_CONNECT_KEY: ${{ secrets.MS_CONNECT_KEY }}
+          MS_CONNECT_REF: 4e852eeab159c06192234773b48a8826eae49ba8750bec14d328a8586fd8428c
+          PHP_BIN: ${{ vars.VPS_PHP_BIN }}
+          FPM_SERVICE: ${{ vars.VPS_PHP_FPM_SERVICE }}
+        run: bash scripts/deploy-remote.sh "$ACTION" "$RUNNER_TEMP/release.tar.gz"
