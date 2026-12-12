@@ -1,4 +1,4 @@
-// The optional account: sign-in through TAM, then sync between devices. The game never waits for it.
+// The optional account: sign-in through MS, then sync between devices. The game never waits for it.
 // createAccount() runs at boot; render() fills the card in Settings (nothing is shown where sign-in is off).
 import { t } from '../i18n.js';
 import { SYNCED, cleanRecord, syncId } from '../domain/sync-records.js';
@@ -66,7 +66,8 @@ export function createAccount(repo, { lang, beforeLeave, onNotice }) {
             account.login();
         },
         async logout() {
-            await sync.sync().catch(() => { });
+            // A failed last sync is not fatal: pending() below still warns about unsent changes.
+            await sync.sync().catch((error) => console.warn("[sync] final sync before logout failed", error));
             const pending = await sync.pending();
             if (pending && !confirm(t(lang(), 'account.logoutPending', pending)))
                 return;
@@ -126,7 +127,7 @@ export function createAccount(repo, { lang, beforeLeave, onNotice }) {
 
     return {
         ready,
-        /** Fills the Settings card. Names come from TAM: they are set as text, never as HTML. */
+        /** Fills the Settings card. Names come from MS: they are set as text, never as HTML. */
         render(root) {
             const draw = () => {
                 root.replaceChildren();

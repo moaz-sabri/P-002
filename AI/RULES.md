@@ -10,9 +10,9 @@
 
 ## 2. الملفات المُدارة — لا تُعدَّل هنا
 `AI/RULES.md`, `AI/WORKFLOW.md`, `AGENTS.md`, `LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `docs/DEPLOYMENT.md`,
-`.editorconfig`, `.gitattributes`, `.gitignore`, `eslint.config.js`, `scripts/*.mjs` (build, serve, check, package),
+`.editorconfig`, `.gitattributes`, `.gitignore`, `eslint.config.js`, `scripts/*.mjs` (build, serve, check, package)، `scripts/deploy-*.sh`,
 `src/js/foundation/**`, `src/sass/foundation/*`, `docker-compose.yml`, `docker/nginx/default.conf`, `.github/*`
-و(full-stack) `app/Core/*`, `docker/php/*`, `docker/mysql/my.cnf`.
+و(full-stack) `app/Core/*`, `docker/php/*`.
 إن احتاج أحدها تغييراً: اقترح القرار في Foundation، ثم `node tools/sync.mjs` لكل المشاريع.
 
 ## 3. البنية
@@ -42,5 +42,5 @@
 3. **لا تدّعِ نجاح شيء لم تشغّله فعلاً.**
 
 ## 6. Docker
-- `docker compose up -d` · `docker compose down` · `docker compose logs -f`
+- `docker compose up -d` · `docker compose stop` · `docker compose logs -f` · phpMyAdmin: `docker compose --profile tools up -d`
 - الخدمات `{service}-{id}`، المنفذ `8{id}`، phpMyAdmin `9{id}`.

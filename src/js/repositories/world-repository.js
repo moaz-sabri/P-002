@@ -88,6 +88,36 @@ export class WorldRepository {
             this.changed();
     }
 
+    /** Adds worlds read from another database, in one transaction; what is already here stays. Returns how many were added. */
+    async adopt({ worlds, chunks, images }) {
+        const tx = this.db.transaction(['worlds', 'chunks', 'images', 'outbox'], 'readwrite');
+        const at = Date.now();
+        const added = new Set();
+        for (const world of worlds) {
+            if (await tx.objectStore('worlds').get(world.id))
+                continue;
+            added.add(world.id);
+            tx.objectStore('worlds').put(world);
+            note(tx, 'worlds', world.id, at);
+        }
+        for (const chunk of chunks) {
+            if (!added.has(chunk.worldId))
+                continue;
+            tx.objectStore('chunks').put(chunk);
+            note(tx, 'chunks', chunkRid(chunk.worldId, chunk.key), at);
+        }
+        for (const image of images) {
+            if (await tx.objectStore('images').get(image.id))
+                continue;
+            tx.objectStore('images').put(image);
+            note(tx, 'images', image.id, at);
+        }
+        await tx.done;
+        if (added.size)
+            this.changed();
+        return added.size;
+    }
+
     async list() {
         return (await this.db.getAll('worlds')).sort((a, b) => b.updatedAt - a.updatedAt);
     }

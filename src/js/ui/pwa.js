@@ -19,7 +19,7 @@ export function setupPwa(onChange, canAutoUpdate = () => false) {
     pwa.ready.then((registration) => {
         if (!registration) return;
         const check = () => {
-            if (!document.hidden && navigator.onLine) registration.update().catch(() => {});
+            if (!document.hidden && navigator.onLine) registration.update().catch(() => {}); // offline or server busy: the next check retries
         };
         document.addEventListener('visibilitychange', check);
         window.setInterval(check, 15 * 60 * 1000);
