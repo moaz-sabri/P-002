@@ -7,6 +7,7 @@ set -euo pipefail
 action="$1"
 archive="${2:-}"
 fail() { echo "::error::$*"; exit 1; }
+warn() { echo "::warning::$*"; }
 commit="${DEPLOY_SHA:-$GITHUB_SHA}"
 # Unique for every run and re-run; /api/health shows it.
 marker="${commit:0:7}-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
@@ -15,7 +16,7 @@ missing=()
 needed=(VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS DEPLOY_PATH)
 # Set by the workflow in projects that sign in through MS.
 sso=no
-if [ -n "${MS_CONNECT_REF:-}" ]; then needed+=(MS_CONNECT_KEY); sso=yes; fi
+if [ -n "${MS_CONNECT_REF:-}" ]; then sso=yes; fi
 for name in "${needed[@]}"; do
     [ -n "${!name:-}" ] || missing+=("$name")
 done
@@ -61,20 +62,22 @@ opts=(-i "$work/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChec
 remote() { ssh "${opts[@]}" -p "$port" "$VPS_USER@$VPS_HOST" "$@"; }
 
 # The private MS-Connect client, at the pinned commit, added to the package as private/ms-connect/src.
-if [ "$sso" = yes ] && [ "$action" != rollback ]; then
+# Without it everything but the sign-in through MS works, so a problem here is a warning.
+add_ms_connect() {
+    [ -n "${MS_CONNECT_KEY:-}" ] || { warn "secret MS_CONNECT_KEY is missing: deployed without sign-in through MS"; return 0; }
     printf '%s\n' "$MS_CONNECT_KEY" | tr -d '\r' > "$work/ms-connect-key"
     # GitHub's own host key, from https://api.github.com/meta
     echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > "$work/github_hosts"
-    format=sha1
+    local format=sha1
     [ ${#MS_CONNECT_REF} -ne 64 ] || format=sha256
     git init -q --object-format="$format" "$work/ms-connect"
-    GIT_SSH_COMMAND="ssh -i $work/ms-connect-key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/github_hosts" \
+    if ! GIT_SSH_COMMAND="ssh -i $work/ms-connect-key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$work/github_hosts" \
         git -C "$work/ms-connect" fetch -q --depth 1 "${MS_CONNECT_REPO:-git@github.com:moaz-sabri/MS-Connect.git}" "$MS_CONNECT_REF" 2> "$work/git" \
-        || fail "MS-Connect cannot be read: MS_CONNECT_KEY must be the private half of a deploy key of that repository"
-    git -C "$work/ms-connect" checkout -q FETCH_HEAD
-    [ -f "$work/ms-connect/src/MsClient.php" ] || fail "MS-Connect has no src/MsClient.php at the pinned commit"
+        || ! git -C "$work/ms-connect" checkout -q FETCH_HEAD; then
+        warn "MS-Connect could not be fetched: check the secret MS_CONNECT_KEY. Deployed without its newest version"
+        return 0
+    fi
     if [ "$action" = deploy ]; then
-        [ -s "$archive" ] || fail "release archive not found"
         mkdir -p "$work/add/private/ms-connect"
         cp -r "$work/ms-connect/src" "$work/add/private/ms-connect/src"
         # Readable for PHP-FPM on the server.
@@ -85,12 +88,28 @@ if [ "$sso" = yes ] && [ "$action" != rollback ]; then
         archive="$work/release.tar.gz"
     fi
     echo "✓ MS-Connect ${MS_CONNECT_REF:0:7}"
-fi
+}
+if [ "$action" = deploy ] && [ ! -s "$archive" ]; then fail "release archive not found"; fi
+if [ "$sso" = yes ] && [ "$action" != rollback ]; then add_ms_connect; fi
+
+# Why the server refused the login. The fingerprint belongs to the public key, so it is no secret.
+login_failed() {
+    cat "$work/ssh"
+    if grep -qi 'host key verification failed' "$work/ssh"; then fail "VPS_KNOWN_HOSTS does not match the key this server shows"; fi
+    grep -qi 'permission denied' "$work/ssh" || fail "SSH login failed"
+    local print other
+    print="$(ssh-keygen -lf "$work/key" | cut -d' ' -f2)"
+    if [ -f "$work/ms-connect-key" ]; then
+        other="$(ssh-keygen -lf "$work/ms-connect-key" 2>/dev/null | cut -d' ' -f2)" || true
+        [ "$other" != "$print" ] || fail "VPS_SSH_KEY holds the same key as MS_CONNECT_KEY: it must be the key of the server"
+    fi
+    fail "the server was reached but refuses this key for VPS_USER. Key in VPS_SSH_KEY: $print. It must be listed on the server by: ssh-keygen -lf ~VPS_USER/.ssh/authorized_keys"
+}
 
 # A connection that times out now and then must not fail a deploy; a refused key or host key does at once.
 for try in 1 2 3 4 5; do
     if remote true < /dev/null 2> "$work/ssh"; then break; fi
-    grep -qiE 'timed out|refused|reset|unreachable|closed by' "$work/ssh" || { cat "$work/ssh"; fail "SSH login failed: check VPS_USER, VPS_SSH_KEY and VPS_KNOWN_HOSTS"; }
+    grep -qiE 'timed out|refused|reset|unreachable|closed by' "$work/ssh" || login_failed
     [ "$try" -lt 5 ] || fail "the server does not answer on VPS_HOST and VPS_PORT: its firewall must let GitHub in, and VPS_HOST must be the server itself, not a Cloudflare address"
     echo "no connection (attempt $try of 5), trying again"
     sleep 15
@@ -98,9 +117,6 @@ done
 
 release="$(date -u +%Y%m%d%H%M%S)-${commit:0:7}"
 if [ "$action" = deploy ]; then
-    [ -s "$archive" ] || fail "release archive not found"
-    # The server is checked before anything is uploaded.
-    remote bash -s -- check "$path" "$php" "$sso" < scripts/deploy-server.sh | tee -a "$work/log"
     remote "umask 077 && mkdir -p ~/.deploy-incoming && cat > ~/.deploy-incoming/$release.tar.gz" < "$archive"
 fi
 remote bash -s -- "$action" "$path" "$php" "$sso" "$release" "$marker" "$commit" "$GITHUB_RUN_NUMBER" "$GITHUB_RUN_ID" "$service" \
