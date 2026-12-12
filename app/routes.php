@@ -2,7 +2,7 @@
 // Every route of the app. Handlers: [Controller::class, 'method'].
 declare(strict_types=1);
 
-use App\Controllers\{AuthController, HealthController, PageController, SyncController};
+use App\Controllers\{AuthController, PageController, SyncController};
 use App\Core\{Request, Response, Router, Schema};
 use App\Middleware\{Localize, RequireAuth};
 
@@ -15,7 +15,6 @@ return static function (Router $r): void {
 
     $r->group('', [Localize::class], function (Router $r): void {
         $r->get('/', [PageController::class, 'show']);
-        $r->get('/api/health', [HealthController::class, 'show']);
 
         // Optional account (sync between devices). Accounts live in MS.
         $r->get('/auth/login', [AuthController::class, 'login']);
