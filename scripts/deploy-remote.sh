@@ -87,10 +87,24 @@ if [ "$sso" = yes ] && [ "$action" != rollback ]; then
     echo "✓ MS-Connect ${MS_CONNECT_REF:0:7}"
 fi
 
+# Why the server refused the login. The fingerprint belongs to the public key, so it is no secret.
+login_failed() {
+    cat "$work/ssh"
+    if grep -qi 'host key verification failed' "$work/ssh"; then fail "VPS_KNOWN_HOSTS does not match the key this server shows"; fi
+    grep -qi 'permission denied' "$work/ssh" || fail "SSH login failed"
+    local print other
+    print="$(ssh-keygen -lf "$work/key" | cut -d' ' -f2)"
+    if [ -f "$work/ms-connect-key" ]; then
+        other="$(ssh-keygen -lf "$work/ms-connect-key" 2>/dev/null | cut -d' ' -f2)" || true
+        [ "$other" != "$print" ] || fail "VPS_SSH_KEY holds the same key as MS_CONNECT_KEY: it must be the key of the server"
+    fi
+    fail "the server was reached but refuses this key for VPS_USER. Key in VPS_SSH_KEY: $print. It must be listed on the server by: ssh-keygen -lf ~VPS_USER/.ssh/authorized_keys"
+}
+
 # A connection that times out now and then must not fail a deploy; a refused key or host key does at once.
 for try in 1 2 3 4 5; do
     if remote true < /dev/null 2> "$work/ssh"; then break; fi
-    grep -qiE 'timed out|refused|reset|unreachable|closed by' "$work/ssh" || { cat "$work/ssh"; fail "SSH login failed: check VPS_USER, VPS_SSH_KEY and VPS_KNOWN_HOSTS"; }
+    grep -qiE 'timed out|refused|reset|unreachable|closed by' "$work/ssh" || login_failed
     [ "$try" -lt 5 ] || fail "the server does not answer on VPS_HOST and VPS_PORT: its firewall must let GitHub in, and VPS_HOST must be the server itself, not a Cloudflare address"
     echo "no connection (attempt $try of 5), trying again"
     sleep 15
