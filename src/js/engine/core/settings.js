@@ -2,6 +2,8 @@
 export const BUTTON_GROUPS = ['joystick', 'jump', 'run', 'build', 'rotate', 'interact', 'edit', 'history'];
 
 const STORE = 'p002.settings';
+/** The name up to version 1.5; read until the first save under the new one. */
+const OLD_STORE = 'joudcraft.settings';
 
 const defaults = () => ({
     lang: 'ar',
@@ -22,7 +24,7 @@ const defaults = () => ({
 export function loadSettings() {
     const base = defaults();
     try {
-        const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}');
+        const saved = JSON.parse(localStorage.getItem(STORE) ?? localStorage.getItem(OLD_STORE) ?? '{}');
         // Older settings had a single speed; keep the player's choice for every device.
         const old = saved.lookSpeed ?? base.lookSpeed;
         return { ...base, touchSpeed: old, padSpeed: old, ...saved, buttons: { ...base.buttons, ...saved.buttons } };

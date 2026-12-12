@@ -35,6 +35,7 @@ import { createCarView } from './engine/render/car-view.js';
 import { overlaps } from './engine/physics/aabb.js';
 import { CAR, carBlocked, carBoxes, createCar, stepCar } from './engine/vehicle/car.js';
 import { WorldRepository } from './repositories/world-repository.js';
+import { copyOldWorlds } from './repositories/old-worlds.js';
 import { createAccount } from './ui/account.js';
 import { WorldSession } from './services/session.js';
 
@@ -518,6 +519,7 @@ async function boot() {
     };
     try {
         const repo = await WorldRepository.open();
+        await copyOldWorlds(repo).catch((error) => console.error('Old worlds were not copied', error));
         session = new WorldSession(repo, world, player, () => {
             car = null;
             setDriving(false);
