@@ -35,11 +35,11 @@ npm ci && npm run package        # ← release/joudcraft-<الوقت>.zip
 - تخطّي commit واحد: اكتب `[skip deploy]` في رسالته.
 - يُنشر أحدث commit فقط إن تتابعت عدة عمليات.
 
-**أي نسخة تعمل الآن؟** لكل نشر رقم فريد يظهر في `/api/health`:
+**حالة الموقع وأي نسخة تعمل الآن؟** `/api/health` صفحة عامة لا تحتاج دخولاً، افتحها في المتصفح أو:
 ```bash
 curl -s "https://example.com/api/health?t=$(date +%s)"
 ```
-`release` = أول 7 أحرف من الـ commit ثم رقم التشغيل ثم رقم المحاولة، و`number` = رقم التشغيل كما يظهر في Actions، و`deployed_at` بتوقيت UTC. قارنها بملخص التشغيل في GitHub. القيمة `unknown` تعني أن النسخة لم تُنشر من GitHub. النشر نفسه يقارن الرقم وينبّه إن اختلف.
+`status` و`database` = `ok` أو `fail` (والرد 503 عند تعطل القاعدة). إن ظهرت 404 من nginx فجذر الويب ليس مجلد `public`، أو الطلبات لا تصل إلى `index.php`. `release` = أول 7 أحرف من الـ commit ثم رقم التشغيل ثم رقم المحاولة، و`number` = رقم التشغيل كما يظهر في Actions، و`deployed_at` بتوقيت UTC. قارنها بملخص التشغيل في GitHub. القيمة `unknown` تعني أن النسخة لم تُنشر من GitHub. النشر نفسه يقارن الرقم وينبّه إن اختلف.
 
 **Secrets** (Settings ← Secrets and variables ← Actions):
 

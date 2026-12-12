@@ -20,6 +20,9 @@ final class App
     public static function handle(callable $routes, Request $req): Response
     {
         try {
+            if ($req->path === Health::PATH && in_array($req->method, ['GET', 'HEAD'], true)) {
+                return Health::response();
+            }
             Session::start();
             $router = new Router();
             $routes($router);
